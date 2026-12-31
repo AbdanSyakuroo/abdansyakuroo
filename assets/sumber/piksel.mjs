@@ -46,8 +46,9 @@ export const campur = (a, b, t) => {
 /** Pembangkit angka acak yang hasilnya selalu sama untuk benih yang sama. */
 export const acak = (benih) => () => (benih = (benih * 16807) % 2147483647) / 2147483647;
 
-/** Mengubah alur gaya SVG (M, L, Q, C, dengan koordinat mutlak) menjadi titik-titik. */
+/** Mengubah alur gaya SVG (M, L, Q, C, dengan koordinat mutlak) menjadi titik-titik. Titik yang sudah jadi boleh langsung dipakai. */
 export const alur = (d, geserX = 0, geserY = 0) => {
+  if (Array.isArray(d)) return d.map(([x, y]) => [x + geserX, y + geserY]);
   const hasil = [],
     potong = d.match(/[MLQC][^MLQCZ]*/g);
   let p = [0, 0];
@@ -80,6 +81,12 @@ export class Kisi {
     this.h = h;
     this.isi = new Array(w * h).fill(null);
     this.ox = this.oy = 0;
+    this.terkunci = false;
+  }
+  /** Selama dikunci, gambar hanya menimpa titik yang sudah berisi. Dipakai untuk bayangan dan cahaya. */
+  kunci(ya = true) {
+    this.terkunci = ya;
+    return this;
   }
   /** Menggeser titik nol, misalnya supaya ada ruang di atas kepala. */
   asal(x, y) {
@@ -92,6 +99,7 @@ export class Kisi {
     y = Math.round(y) + this.oy;
     if (x < 0 || y < 0 || x >= this.w || y >= this.h) return this;
     const i = y * this.w + x;
+    if (this.terkunci && !this.isi[i]) return this;
     this.isi[i] = a < 1 && this.isi[i] ? campur(this.isi[i], c, a) : c;
     return this;
   }

@@ -3,7 +3,7 @@
 import { writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { Kisi, acak, bungkus, campur, lebarTeks } from './piksel.mjs';
-import { ATAS, badan, kepala } from './tokoh.mjs';
+import { ATAS, KIRI, jari, kepala, kuro, lampu, tanganJauh } from './tokoh.mjs';
 import { LATAR, beda, bungkusTeks, kotakDialog, kucing, papanNama, polos, taruh, warnai } from './dialog.mjs';
 import { dinding, meja, tepiKayu } from './ruang.mjs';
 
@@ -292,7 +292,7 @@ function laptop(k, x, y) {
     y + 5,
     { c: '#4cc3e8', C: '#ffffff' },
   );
-  s(26, 4, 9, 9, '#3178c6').teks('T', x + 28, y + 5, '#ffffff');
+  s(45, 3, 9, 9, '#3178c6').teks('T', x + 47, y + 4, '#ffffff');
   s(11, 19, 14, 5, '#f0382b').kotak(x + 13, y + 21, 10, 1, '#ffffff');
   s(29, 17, 9, 8, '#8a5cc9')
     .kotak(x + 31, y + 20, 3, 1, '#ffffff')
@@ -311,8 +311,8 @@ function laptop(k, x, y) {
       '.wKKKKKKKKKw.',
       '..wwwwwwwww..',
     ],
-    x + 41,
-    y + 8,
+    x + 42,
+    y + 15,
     { w: '#ffffff', K: '#17142c', y: '#ffd34d', p: '#ff8fa3' },
   );
   s(59, 5, 8, 8, '#f7df1e').teks('J', x + 60, y + 5, '#2b2410');
@@ -328,14 +328,17 @@ function ketik(id, s, x, y, { warna = [['', '#fff7e6']], skala = 1, latar, mulai
     k.teks(potong, geser, y, c, skala);
     geser += lebarTeks(potong, skala) + skala;
   }
-  const lama = s.length * cepat,
+  const n = s.length + 1,
+    lama = n * cepat,
     w = lebarTeks(s, skala) + skala + 1;
   let kunci = '',
     jarak = 0;
   [...s].forEach((h, i) => {
-    kunci += `${((i / s.length) * 100).toFixed(1)}%{opacity:1;transform:translate(${jarak}px,0)}`;
+    kunci += `${((i / n) * 100).toFixed(1)}%{opacity:1;transform:translate(${jarak}px,0)}`;
     jarak += lebarTeks(h, skala) + skala;
   });
+  // langkah terakhir menyingkir dari teks dulu: Chrome tidak selalu menggambar ulang saat animasi berakhir
+  kunci += `${((s.length / n) * 100).toFixed(1)}%{opacity:1;transform:translate(${w}px,0)}`;
   return {
     isi: `${k.svg()}<g clip-path="url(#d)"><path class="${id}" opacity="0" fill="${latar}" d="M${x} ${y - 1}h${w}v${9 * skala + 1}h-${w}z"/></g>`,
     gaya: `.${id}{animation:${id} ${lama.toFixed(2)}s steps(1) ${mulai.toFixed(2)}s both}@keyframes ${id}{${kunci}100%{opacity:0}}`,
@@ -349,42 +352,48 @@ const JARAK = 11; // jarak antarbaris dialog
 const TATA = {
   '': {
     W: 320,
-    jendela: { x: 121, y: 12, w: 188, h: 97, bulan: [229, 50, 37] },
-    tiang: [168, 262],
+    jendela: { x: 121, y: 12, w: 188, h: 97, bulan: [211, 57, 50] },
+    tiang: [150, 278],
     meja: 128,
     neon: [15, 17],
     monitor: [12, 64, 92, 54],
     bebek: [76, 51],
-    tanaman: [137, 116],
-    kuro: [157, 28],
-    laptop: [172, 118],
-    cangkir: [258, 125],
-    nada: [146, 66],
+    tanaman: [122, 116],
+    kuro: [206, 54],
+    laptop: [126, 122],
+    tangan: [150, 122],
+    cangkir: [222, 133],
+    nada: [150, 66],
     kucing: [279, 109],
     dialog: [6, 150, 308],
     judul: ['Halo, saya Abdan!'],
   },
   '-hp': {
     W: 200,
-    jendela: { x: 9, y: 50, w: 182, h: 92, bulan: [124, 86, 35] },
-    tiang: [46, 151],
-    meja: 160,
-    neon: [54, 16],
-    tanaman: [21, 148],
-    kuro: [46, 61],
-    laptop: [61, 151],
-    cangkir: [33, 158],
-    nada: [28, 92],
-    kucing: [158, 142],
-    dialog: [5, 183, 190],
+    jendela: { x: 9, y: 54, w: 182, h: 93, bulan: [97, 98, 50] },
+    tiang: [30, 167],
+    meja: 165,
+    neon: [54, 12],
+    kuro: [92, 96],
+    laptop: [12, 162],
+    tangan: [35, 162],
+    cangkir: [108, 173],
+    nada: [30, 108],
+    kucing: [158, 148],
+    dialog: [5, 189, 190],
     judul: ['Halo, saya', 'Abdan!'],
   },
 };
 
+const LAMA = 17, // satu putaran layar monitor dan lirikan mata, dalam detik
+  p = (t) => +((t / LAMA) * 100).toFixed(2);
+/** Gerakan mata dari daftar [detik, keadaan]: 0 menatap ke depan, 1 berkedip, 2 melirik. */
+const pandangan = (jadwal) =>
+  [0, 1, 2]
+    .map((k) => `.k${k}{animation:k${k} ${LAMA}s steps(1) infinite}@keyframes k${k}{${jadwal.map(([t, v]) => `${p(t)}%{opacity:${+(v === k)}}`).join('')}}`)
+    .join('');
 /** Layar monitor: dua halaman terminal yang bergantian. */
 function terminal({ x, y, w, h }) {
-  const LAMA = 17,
-    p = (t) => +((t / LAMA) * 100).toFixed(2);
   const halaman = [
     ['$ whoami', '#7ff0c0', 0.5],
     ['Abdan Syakuro', '#f4efff', 1.8],
@@ -441,9 +450,10 @@ function gambar(nama) {
   if (t.bebek) bebek(kamar, ...t.bebek);
   const nyala = neon(kamar, nx, ny, true);
   kamar.tempel(neon(kamar, nx, ny, false), 0, 0);
-  tanaman(kamar, ...t.tanaman);
+  if (t.tanaman) tanaman(kamar, ...t.tanaman);
 
   const depan = new Kisi(W, H);
+  tanganJauh(depan, ...t.tangan);
   laptop(depan, ...t.laptop);
   cangkir(depan, ...t.cangkir);
   const dialog = new Kisi(W, H);
@@ -457,9 +467,22 @@ function gambar(nama) {
     '.hj{animation:hj 1s linear infinite}@keyframes hj{to{transform:translate(-18px,100px)}}' +
     '.kd{animation:kd 3.4s steps(1) infinite}@keyframes kd{0%{opacity:1}55%{opacity:0}80%{opacity:1}}' +
     '.nn{animation:nn 11s steps(1) infinite}@keyframes nn{0%{opacity:0}2%{opacity:1}3%{opacity:0}4.5%{opacity:1}62%{opacity:0}63%{opacity:1}64.5%{opacity:0}65%{opacity:1}}' +
-    '.bb{animation:bb 1.2s steps(1) infinite}@keyframes bb{50%{transform:translate(0,1px)}}' +
-    '.k1{animation:k1 4.6s steps(1) infinite}@keyframes k1{0%{opacity:1}92%{opacity:0}95.5%{opacity:1}}' +
-    '.k2{animation:k2 4.6s steps(1) infinite}@keyframes k2{0%{opacity:0}92%{opacity:1}95.5%{opacity:0}}' +
+    '.bb{animation:bb 3.6s steps(1) infinite}@keyframes bb{50%{transform:translate(0,1px)}}' +
+    '.jr{animation:jr 3.2s steps(1) infinite}@keyframes jr{0%{transform:none}4%{transform:translate(0,-2px)}8%{transform:none}14%{transform:translate(0,-2px)}18%{transform:none}}' +
+    // membuka mata saat neon menyala, berkedip, lalu melirik monitor tepat saat daftar karyanya diketik
+    pandangan([
+      [0, 1],
+      [0.7, 0],
+      [3.2, 1],
+      [3.36, 0],
+      [9, 1],
+      [9.16, 2],
+      [11.3, 1],
+      [11.46, 0],
+      [14.6, 1],
+      [14.76, 0],
+    ]) +
+    '.ld{animation:ld 1.2s steps(1) infinite}@keyframes ld{0%{opacity:1}35%{opacity:0}}' +
     '.kt{animation:kt 5.8s steps(1) infinite}@keyframes kt{0%{opacity:0}40%{opacity:1}43%{opacity:0}}' +
     '.e0{animation:e0 2.8s steps(1) infinite}@keyframes e0{0%{opacity:1}25%{opacity:0}}' +
     '.e1{animation:e1 2.8s steps(1) infinite}@keyframes e1{0%{opacity:0}25%{opacity:1}50%{opacity:0}75%{opacity:1}}' +
@@ -494,15 +517,21 @@ function gambar(nama) {
     .join('');
   gaya += `.lj{animation:la .1s steps(1) ${waktu.toFixed(2)}s backwards,lb .9s steps(1) ${waktu.toFixed(2)}s infinite}@keyframes la{0%{opacity:0}}@keyframes lb{50%{transform:translate(0,2px)}}`;
 
-  const polosan = kepala({ polos: true }),
-    lapis = (o) => beda(kepala(o), polosan),
-    [kx, ky] = t.kuro;
-  const mata = [lapis({ mulut: false }), lapis({ tutup: true, mulut: false })],
-    bibir = [0, 1, 2].map((buka) => lapis({ mata: false, buka }));
-  const muka =
-    polosan.svg() +
-    `<g class="k1">${mata[0].svg()}</g><g class="k2" opacity="0">${mata[1].svg()}</g>` +
-    bibir.map((b, i) => `<g class="b${i}"${i ? ' opacity="0"' : ''}>${b.svg()}</g>`).join('');
+  const orang = kuro(),
+    kosongan = kepala({ polos: true }),
+    lapis = (o) => beda(kepala(o), kosongan),
+    letak = `<g transform="translate(${t.kuro[0] - KIRI} ${t.kuro[1] - ATAS})">`,
+    sinar = (i) => `<g class="nn">${orang.neon[i].svg()}</g>`;
+  const mata = ['depan', 'tutup', 'lirik'].map((arah, i) => `<g class="k${i}"${i ? ' opacity="0"' : ''}>${lapis({ arah, buka: null }).svg()}</g>`).join(''),
+    bibir = [0, 1, 2].map((buka) => `<g class="b${buka}"${buka ? ' opacity="0"' : ''}>${lapis({ arah: null, buka }).svg()}</g>`).join('');
+  const tokoh =
+    `${letak}<g class="bb">${orang.belakang.svg()}${sinar(0)}</g>${orang.tubuh.svg()}${sinar(1)}<g class="ld">${lampu().svg()}</g>` +
+    `<g class="bb">${orang.muka.svg()}${mata}${bibir}${sinar(2)}</g></g>`;
+  // jari yang mengetuk tepi laptop bergantian
+  const [jx, jy] = t.tangan,
+    ketuk = [7, 8, 8, 7]
+      .map((p, i) => `<g class="jr" style="animation-delay:${(i * 0.09).toFixed(2)}s">${jari(new Kisi(W, H), jx + 2 + i * 5, jy, p).svg()}</g>`)
+      .join('');
 
   const kc = kucing(),
     [cx, cy] = t.kucing,
@@ -535,9 +564,8 @@ function gambar(nama) {
   const isi =
     `<clipPath id="j"><path d="M${J.x} ${J.y}h${J.w}v${J.h}h-${J.w}z"/></clipPath><clipPath id="d"><path d="M${dx + 4} ${dy + 5}h${dw - 8}v${tinggi - 9}h-${dw - 8}z"/></clipPath>` +
     `${jauh.svg()}<g class="kd">${kedip.svg()}</g><g clip-path="url(#j)">${hujan(J, 31)}</g>${kamar.svg()}<g class="nn">${nyala.svg()}</g>${term.isi}${nada}` +
-    taruh(badan(), kx, ky - ATAS) +
-    `<g class="bb"><g transform="translate(${kx} ${ky - ATAS})">${muka}</g></g>` +
-    `${depan.svg()}${uap}${dialog.svg()}${teks}<g class="lj">${tanda.svg()}</g>` +
+    tokoh +
+    `${depan.svg()}${ketuk}${uap}${dialog.svg()}${teks}<g class="lj">${tanda.svg()}</g>` +
     taruh(kc.k, ...asalKucing(kc.k)) +
     `<g class="kt" opacity="0">${taruh(kc.tutup, ...asalKucing(kc.tutup))}</g>` +
     kc.ekor.map((e, i) => `<g class="e${i}"${i ? ' opacity="0"' : ''}>${taruh(e, ...asalKucing(e))}</g>`).join('');
