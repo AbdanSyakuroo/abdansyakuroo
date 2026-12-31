@@ -1,8 +1,11 @@
-// Gambar yang tidak berubah: laptop penuh stiker dan tombol keyboard untuk tautan.
+// Gambar di atas meja yang tidak berubah: laptop penuh stiker, keyboard untuk tautan, dan penutup.
 // Jalankan: node assets/sumber/meja.mjs
 import { writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { Kisi, bungkus, campur, lebarTeks } from './piksel.mjs';
+import { Kisi, bungkus, lebarTeks } from './piksel.mjs';
+import { GAYA_KUCING, dialogKucing, tinggiKucing } from './dialog.mjs';
+import { dinding, meja, tepiKayu, tombol } from './ruang.mjs';
+import { kucingTidur } from './kamar.mjs';
 
 const label = (s, latar, huruf, k = 1) => {
   const w = lebarTeks(s, k) + 8 * k,
@@ -211,51 +214,107 @@ const TATA = {
   },
 };
 
-function gambarLaptop(ukuran) {
-  const { w: W, h: H, isi } = TATA[ukuran],
-    k = new Kisi(W, H).kotak(0, 0, W, H, '#5a3545');
-  for (let y = 6; y < H; y += 13) k.kotak((y * 7) % 60, y, W - ((y * 11) % 120), 1, '#4c2b3b');
+function gambarLaptop(hp) {
+  const { w: W, h: L, isi } = TATA[hp ? 'hp' : 'laptop'],
+    ajakan = `Mau lihat lebih banyak atau kenalan? ${hp ? 'Ketuk' : 'Tekan'} salah satu <tombol besar> di bawah ini.`,
+    H = L + 3 + tinggiKucing(ajakan, W - 12) + 8,
+    k = meja(new Kisi(W, H), 0, false);
   // tutup laptop
-  k.kotak(8, 10, W - 12, H - 14, '#3d2433')
-    .papan(5, 5, W - 10, H - 12, '#7f87a8')
-    .papan(6, 5, W - 12, H - 14, '#aeb6d6')
+  k.kotak(8, 10, W - 12, L - 14, '#3d2433')
+    .papan(5, 5, W - 10, L - 12, '#7f87a8')
+    .papan(6, 5, W - 12, L - 14, '#aeb6d6')
     .kotak(7, 5, W - 14, 1, '#e3e8fb')
-    .kotak(6, 7, 1, H - 18, '#cbd2ec');
+    .kotak(6, 7, 1, L - 18, '#cbd2ec');
   k.bidang(
     [
       [W * 0.62, 6],
       [W * 0.78, 6],
-      [W * 0.5, H - 10],
-      [W * 0.34, H - 10],
+      [W * 0.5, L - 10],
+      [W * 0.34, L - 10],
     ],
     '#ffffff',
     0.13,
   );
   for (const [n, x, y] of isi) tempelStiker(k, n, x, y);
+  const kedip = dialogKucing(k, ajakan, 6, L + 3, W - 12);
   return bungkus(
     W,
     H,
-    'Tutup laptop penuh stiker: React, Next.js, TypeScript, JavaScript, Tailwind CSS, Laravel, PHP, MySQL, React Native, Expo, Figma, dan Git',
-    '',
-    k.svg(),
+    'Tutup laptop penuh stiker: React, Next.js, TypeScript, JavaScript, Tailwind CSS, Laravel, PHP, MySQL, React Native, Expo, Figma, dan Git. Mau lihat lebih banyak atau kenalan? Tekan salah satu tombol besar di bawah ini.',
+    GAYA_KUCING,
+    k.svg() + kedip,
   );
 }
 
-function gambarTombol(teks, warna) {
-  const w = lebarTeks(teks) + 20,
-    h = 26,
-    k = new Kisi(w, h),
-    gelap = campur(warna, '#0c0a16', 0.45);
-  k.papan(0, 1, w, h - 1, '#0c0a16')
-    .papan(1, 2, w - 2, h - 3, gelap)
-    .papan(3, 2, w - 6, h - 9, warna)
-    .kotak(4, 2, w - 8, 1, campur(warna, '#ffffff', 0.55));
-  k.teks(teks, 10, 7, '#17142c');
-  return bungkus(w, h, teks, '', k.svg());
+// ---- Keyboard terbelah: tiap belahan satu tautan ----
+const RGB = ['#ff4f86', '#ff7a4f', '#ffc94f', '#8fe05f', '#4fd9a8', '#4fc4ff', '#5f8dff', '#9670ff', '#dc62e6', '#ff5fae'];
+const TUTS = {
+  kiri: { '': ['123456789', 'ZXCVBNM,.'], '-hp': ['12345', 'ZXCVB'] },
+  kanan: { '': ['0-=()<>/;', "/?!:;'+*#"], '-hp': ['67890', 'NM,./'] },
+};
+function gambarKeyboard(sisi, hp, teks, warna) {
+  const W = hp ? 100 : 160,
+    H = 90,
+    kiri = sisi === 'kiri',
+    k = meja(new Kisi(W, H), 0, false).kotak(0, 0, 1, H, kiri ? '#5a3545' : '#2c1826'),
+    [atas, bawah] = TUTS[sisi][hp ? '-hp' : ''],
+    n = atas.length,
+    lebar = n * 16 + 8,
+    x0 = kiri ? W - lebar - 3 : 4,
+    awal = x0 + 5;
+  tepiKayu(k, H - 6);
+  // kabel pilin yang menghubungkan kedua belahan
+  for (let x = kiri ? x0 + lebar : 0; x < (kiri ? W : x0); x++) k.px(x, 13 + (x % 2), '#ffcf6b').px(x, 15 + (x % 2), '#a8741c');
+  // badan
+  k.papan(x0 + 1, 7, lebar, 76, '#2f1a28');
+  k.papan(x0 - 1, 4, lebar + 2, 77, '#0c0a16')
+    .papan(x0, 5, lebar, 75, '#1c1938')
+    .papan(x0, 5, lebar, 71, '#322d5c')
+    .kotak(x0 + 1, 5, lebar - 2, 1, '#6a659a');
+  const gx = x0 + 3,
+    gw = lebar - 6;
+  for (let y = 8; y < 74; y++) for (let x = gx; x < gx + gw; x++) k.isi[y * W + x] = null; // celah untuk cahaya RGB
+  const tuts = new Kisi(W, H),
+    kecil = (h, x, y) =>
+      tuts
+        .papan(x, y, 14, 14, '#0e0c20')
+        .papan(x, y, 14, 13, '#1f1c3c')
+        .papan(x + 1, y, 12, 10, '#3a3664')
+        .kotak(x + 2, y, 10, 1, '#625d92')
+        .teksTengah(h, x + 7, y + 2, '#e4e0fb');
+  [...atas].forEach((h, i) => kecil(h, awal + i * 16, 10));
+  [...bawah].forEach((h, i) => kecil(h, awal + i * 16, 59));
+  const besar = tombol(new Kisi(W, H), awal - 1, 25, n * 16, 33, teks, warna, { skala: hp ? 1 : 2 });
+  const pita = [...RGB, ...RGB].map((c, i) => `<path fill="${c}" d="M${(i * W) / 10} 8h${W / 10}v66h-${W / 10}z"/>`).join('');
+  return bungkus(
+    W,
+    H,
+    teks,
+    `.w{animation:w 5s steps(40) infinite}@keyframes w{to{transform:translate(-${W}px,0)}}.t{animation:t 5.2s steps(1) ${kiri ? 0 : 2.6}s infinite}@keyframes t{70%{transform:translate(0,2px)}76%{transform:none}}`,
+    `<clipPath id="c"><path d="M${gx} 8h${gw}v66h-${gw}z"/></clipPath><g clip-path="url(#c)"><path fill="#0c0a16" d="M0 0h${W}v${H}H0z"/><g opacity=".6"><g class="w">${pita}</g></g></g>${k.svg()}${tuts.svg()}<g class="t">${besar.svg()}</g>`,
+  );
+}
+/** Penutup: kucingnya sudah tidur di atas tombol kode. */
+function penutup(hp) {
+  const W = hp ? 200 : 320,
+    H = hp ? 74 : 62,
+    k = dinding(W, H),
+    teks = hp
+      ? ['Semua gambar di sini', 'dibuat dari kode.', 'Kota dan kamarnya', 'diperbarui tiap hari.']
+      : ['Semua gambar di sini dibuat dari kode.', 'Kota dan kamarnya diperbarui tiap hari.'];
+  tepiKayu(k, H - 6);
+  teks.forEach((s, i) => k.teks(s, hp ? 9 : 12, Math.round((H - 6 - teks.length * 11) / 2) + 2 + i * 11, i < teks.length / 2 ? '#f3efff' : '#b9b5e0'));
+  const [tx, ty, tw] = hp ? [126, 26, 68] : [232, 20, 80];
+  tombol(k, tx, ty, tw, 32, 'Lihat kode', '#4a4590', { huruf: '#ffffff', ikon: 'atas' });
+  const tidur = kucingTidur(tx + Math.floor((tw - 28) / 2), ty - 8, 8);
+  return bungkus(W, H, 'Semua gambar di sini dibuat dari kode. Kota dan kamarnya diperbarui tiap hari. Lihat kodenya', tidur.gaya, k.svg() + tidur.isi);
 }
 
 const tulis = (n, s) => writeFileSync(fileURLToPath(new URL(`../${n}`, import.meta.url)), s);
-tulis('laptop.svg', gambarLaptop('laptop'));
-tulis('laptop-hp.svg', gambarLaptop('hp'));
-tulis('tombol-portofolio.svg', gambarTombol('Portofolio', '#ffcf6b'));
-tulis('tombol-linkedin.svg', gambarTombol('LinkedIn', '#8fd6ff'));
+for (const hp of [false, true]) {
+  const akhir = hp ? '-hp.svg' : '.svg';
+  tulis('laptop' + akhir, gambarLaptop(hp));
+  tulis('portofolio' + akhir, gambarKeyboard('kiri', hp, 'Portofolio', '#ffcf6b'));
+  tulis('linkedin' + akhir, gambarKeyboard('kanan', hp, 'LinkedIn', '#8fd6ff'));
+  tulis('penutup' + akhir, penutup(hp));
+}

@@ -1,6 +1,8 @@
 // Rak dan radio di kamar Kuro: bahasa, bulan tersibuk, proyek utama, dan jam ngoding.
 import { Kisi, bungkus, campur, lebarTeks } from './piksel.mjs';
 import { namaBulan } from './kota.mjs';
+import { dinding, tepiKayu } from './ruang.mjs';
+import { GAYA_KUCING, dialogKucing, tinggiKucing } from './dialog.mjs';
 
 const BUKU = {
   PHP: ['#7c83c9', '#ffffff'],
@@ -17,13 +19,6 @@ const CADANGAN = [
   ['#b8557f', '#ffffff'],
   ['#d98a3a', '#2b1a08'],
 ];
-const DINDING = '#1d1a38';
-
-function dinding(W, H) {
-  const k = new Kisi(W, H).kotak(0, 0, W, H, DINDING);
-  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if ((x + y * 3) % 23 === 0) k.px(x, y, '#252150');
-  return k;
-}
 const papanRak = (k, x, y, w, tinggi) =>
   k
     .kotak(x, y, w, 2, '#a86a6a')
@@ -208,9 +203,74 @@ const TIDUR = [
 ];
 const PALET = { K: '#0c0a16', R: '#7378ba', y: '#ffd34d', P: '#ef8076', C: '#e2574c' };
 
+/** Jam dinding kucing: jarumnya menunjuk jam ngoding tersibuk, matanya melirik, ekornya jadi bandul. */
+function jamKucing(k, x, y, jam) {
+  const c = '#0f0c20',
+    t = '#7a83d2';
+  const badan = 'M-14 26 Q-14 13 0 13 Q14 13 14 26 Q14 40 0 40 Q-14 40 -14 26 Z',
+    kepala = 'M-10 8 L-10.4 -3 L-4.6 1 L4.6 1 L10.4 -3 L10 8 Q10 15 0 15 Q-10 15 -10 8 Z';
+  for (const d of [badan, kepala]) {
+    const g = new Kisi(k.w, k.h).isiAlur(d, c, 1, x, y);
+    g.isi.forEach((w, i) => w && k.px(i % k.w, Math.floor(i / k.w), g.isi[i - 1] && g.isi[i + 1] && g.isi[i - k.w] && g.isi[i + k.w] ? c : t));
+  }
+  k.kotak(x - 8, y - 1, 2, 2, '#d9688a').kotak(x + 7, y - 1, 2, 2, '#d9688a');
+  for (const q of [-7, 2]) k.papan(x + q, y + 4, 6, 5, '#fff1d6');
+  k.kotak(x, y + 9, 1, 1, '#ff8fa3')
+    .kotak(x - 4, y + 11, 9, 1, '#fff1d6')
+    .px(x - 5, y + 10, '#fff1d6')
+    .px(x + 5, y + 10, '#fff1d6');
+  k.isiAlur('M-6 13 L0 16 L6 13 L6 19 L0 16 L-6 19 Z', '#e2574c', 1, x, y).kotak(x - 1, y + 15, 2, 2, '#ffcf6b');
+  // muka jam
+  const my = y + 28;
+  k.oval(x, my, 10, 10, '#fff1d6').oval(x, my, 9, 9, '#fffaf0');
+  for (let i = 0; i < 12; i++) k.px(x + Math.sin((i * Math.PI) / 6) * 8, my - Math.cos((i * Math.PI) / 6) * 8, i % 3 ? '#cdb08c' : '#2a2140');
+  const jarum = (a, p, w) => k.garis(`M${x + 0.5} ${my + 0.5} L${x + 0.5 + Math.sin(a) * p} ${my + 0.5 - Math.cos(a) * p}`, w);
+  jarum(0, 6.4, '#2a2140');
+  jarum(((jam % 12) * Math.PI) / 6, 4.6, '#e2574c');
+  k.kotak(x, my, 1, 1, '#2a2140');
+  const lapis = (isi, i, kelas) => `<g class="${kelas}${i}"${i ? ' opacity="0"' : ''}>${isi}</g>`;
+  const ekor = ['M0 39 Q1 45 -3 48 Q-6 51 -4 53', 'M0 39 Q0 46 0 49 Q0 52 3 53', 'M0 39 Q-1 45 3 48 Q7 51 8 52'].map((d, i) =>
+      lapis(new Kisi(k.w, k.h).garis(d, t, 5, 1, x, y).garis(d, c, 3, 1, x, y).svg(), i, 'j'),
+    ),
+    mata = [0, 1, 2].map((i) =>
+      lapis(
+        new Kisi(k.w, k.h)
+          .kotak(x - 6 + i, y + 5, 2, 4, '#17142c')
+          .kotak(x + 3 + i, y + 5, 2, 4, '#17142c')
+          .svg(),
+        i,
+        'v',
+      ),
+    );
+  const tahap = (n) =>
+    `.${n}0{animation:${n}0 2s steps(1) infinite}@keyframes ${n}0{0%{opacity:1}25%{opacity:0}}.${n}1{animation:${n}1 2s steps(1) infinite}@keyframes ${n}1{0%{opacity:0}25%{opacity:1}50%{opacity:0}75%{opacity:1}}.${n}2{animation:${n}2 2s steps(1) infinite}@keyframes ${n}2{0%{opacity:0}50%{opacity:1}75%{opacity:0}}`;
+  return { isi: ekor.join('') + mata.join(''), gaya: tahap('j') + tahap('v') };
+}
+
+/** Kucing tidur dengan huruf z yang melayang. */
+export function kucingTidur(x, y, naik = 20) {
+  const z = new Kisi(8, 8).teks('z', 0, 0, '#cfe0ff').svg();
+  return {
+    isi:
+      `<g transform="translate(${x} ${y})"><g class="n">${new Kisi(28, 9).cap(TIDUR, 0, 0, PALET).svg()}</g></g>` +
+      [0, 1.6, 3.2]
+        .map((s) => `<g transform="translate(${x + 14} ${y - Math.min(10, naik)})"><g class="z" style="animation-delay:-${s}s">${z}</g></g>`)
+        .join(''),
+    gaya:
+      '.n{animation:n 3.2s steps(1) infinite}@keyframes n{50%{transform:translate(0,1px)}}' +
+      '.z{opacity:0;animation:z 4.8s linear infinite}@keyframes z{0%{opacity:0;transform:translate(0,0)}15%{opacity:1}70%{opacity:.9}100%{opacity:0;transform:translate(9px,-NAIKpx)}}'.replace(
+        'NAIK',
+        naik,
+      ),
+  };
+}
+
 export function gambarKamar(data, { hp = false } = {}) {
   const W = hp ? 200 : 320,
-    H = hp ? 340 : 188,
+    LANTAI = hp ? 340 : 188,
+    ajakan = `Ini karya yang <sudah jadi>. ${hp ? 'Ketuk' : 'Klik'} layarnya, semuanya bisa langsung dicoba.`,
+    DIALOG = LANTAI + 6 + 7,
+    H = DIALOG + tinggiKucing(ajakan, W - 12) + 7 + 6,
     k = dinding(W, H);
   const rx = 9,
     rw = hp ? 182 : 170;
@@ -221,7 +281,10 @@ export function gambarKamar(data, { hp = false } = {}) {
     qw = hp ? 164 : 120,
     qy = hp ? 252 : 98,
     meja = qy + 78;
-  k.kotak(hp ? 0 : 186, meja, hp ? W : W - 186, 2, '#a86a6a').kotak(hp ? 0 : 186, meja + 2, hp ? W : W - 186, H - meja, '#6d414f');
+  k.kotak(hp ? 0 : 186, meja, hp ? W : W - 186, 2, '#a86a6a').kotak(hp ? 0 : 186, meja + 2, hp ? W : W - 186, LANTAI - meja - 2, '#6d414f');
+  tepiKayu(k, LANTAI);
+  tepiKayu(k, H - 6);
+  const kedip = dialogKucing(k, ajakan, 6, DIALOG, W - 12);
   const kepala = hp ? 200 : 8;
   k.teks('Jam ngoding', qx, kepala, '#ff9db0');
   if (hp) k.teks('waktu Bogor', qx + lebarTeks('Jam ngoding') + 6, kepala, '#b9b5e0');
@@ -252,10 +315,11 @@ export function gambarKamar(data, { hp = false } = {}) {
     ])
       k.kotak(x, y, 1, 1, '#ffffff');
   }
+  const jamSibuk = data.jam.indexOf(Math.max(...data.jam)),
+    jamDinding = hp ? { isi: '', gaya: '' } : jamKucing(k, 211, 34, jamSibuk);
   const b = radio(k, qx, qy, qw, data);
 
-  const kucing = new Kisi(28, 9).cap(TIDUR, 0, 0, PALET),
-    cx = qx + Math.floor(qw / 2) - (hp ? -20 : 14),
+  const cx = qx + Math.floor(qw / 2) - (hp ? -20 : 14),
     cy = qy - 16;
   const roda = [0, 1].map((f) => {
     const g = new Kisi(W, H);
@@ -264,22 +328,18 @@ export function gambarKamar(data, { hp = false } = {}) {
   });
   const dentum = new Kisi(W, H);
   for (const x of [b.k1, b.k2]) dentum.oval(x, b.cy, 6, 6, '#2a1a2c').oval(x - 1, b.cy - 1, 3, 3, '#a98bb5');
-  const z = new Kisi(8, 8).teks('z', 0, 0, '#cfe0ff').svg();
+  const tidur = kucingTidur(cx, cy);
 
   const gaya =
     '.a,.b{animation:k .8s steps(1) infinite}.b{opacity:0;animation-delay:-.4s}@keyframes k{0%{opacity:1}50%{opacity:0}}' +
-    '.n{animation:n 3.2s steps(1) infinite}@keyframes n{50%{transform:translate(0,1px)}}' +
     '.t{opacity:0;animation:t .8s steps(1) infinite}@keyframes t{0%{opacity:1}30%{opacity:0}}' +
-    '.z{opacity:0;animation:z 4.8s linear infinite}@keyframes z{0%{opacity:0;transform:translate(0,0)}15%{opacity:1}70%{opacity:.9}100%{opacity:0;transform:translate(9px,-20px)}}';
-  const isi =
-    k.svg() +
-    `<g class="a">${roda[0]}</g><g class="b">${roda[1]}</g><g class="t">${dentum.svg()}</g>` +
-    `<g transform="translate(${cx} ${cy})"><g class="n">${kucing.svg()}</g></g>` +
-    [0, 1.6, 3.2].map((s) => `<g transform="translate(${cx + 14} ${cy - 10})"><g class="z" style="animation-delay:-${s}s">${z}</g></g>`).join('');
+    tidur.gaya +
+    jamDinding.gaya +
+    GAYA_KUCING;
+  const isi = k.svg() + `<g class="a">${roda[0]}</g><g class="b">${roda[1]}</g><g class="t">${dentum.svg()}</g>` + tidur.isi + jamDinding.isi + kedip;
 
-  const jam = data.jam.indexOf(Math.max(...data.jam));
   const judul =
     `Bahasa per jumlah repo: ${data.bahasa.map((x) => `${x.nama} ${x.repo}`).join(', ')}. ${data.repo} repo publik. ` +
-    `Bulan tersibuk ${namaBulan(data.tersibuk.bulan)} dengan ${data.tersibuk.n} commit. Commit terbanyak untuk ${data.utama.nama}: ${data.utama.n}. Paling sering ngoding sekitar pukul ${String(jam).padStart(2, '0')}.00 WIB.`;
+    `Bulan tersibuk ${namaBulan(data.tersibuk.bulan)} dengan ${data.tersibuk.n} commit. Commit terbanyak untuk ${data.utama.nama}: ${data.utama.n}. Paling sering ngoding sekitar pukul ${String(jamSibuk).padStart(2, '0')}.00 WIB.`;
   return bungkus(W, H, judul, gaya, isi);
 }

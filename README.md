@@ -1,50 +1,17 @@
-<picture>
-  <source media="(prefers-reduced-motion: reduce) and (max-width: 600px)" srcset="https://raw.githubusercontent.com/AbdanSyakuroo/abdansyakuroo/main/assets/kuro-hp.png">
-  <source media="(prefers-reduced-motion: reduce)" srcset="https://raw.githubusercontent.com/AbdanSyakuroo/abdansyakuroo/main/assets/kuro.png">
-  <source media="(max-width: 600px)" srcset="https://raw.githubusercontent.com/AbdanSyakuroo/abdansyakuroo/main/assets/kuro-hp.gif">
-  <img src="assets/kuro.gif" width="100%" alt="Animasi pixel art: Kuro memakai headphone di depan laptop, ditemani kucing hitam, saat malam hujan di Bogor">
-</picture>
+<!-- Halaman ini seluruhnya gambar piksel dari folder assets. Kode gambarnya ada di assets/sumber. -->
 
-## Halo, saya Abdan. Panggil saja Kuro.
-
-Saya membuat web, aplikasi mobile, dan sesekali game. Lulusan RPL SMK Informatika Pesat, sekarang di IPB University.
-
-### Setiap commit menyalakan satu jendela
-
-Satu gedung adalah satu bulan. Bulan tanpa commit menjadi taman. Kucing hitam itu yang bertugas menyalakan lampunya.
-
-<picture>
-  <source media="(max-width: 600px)" srcset="https://raw.githubusercontent.com/AbdanSyakuroo/abdansyakuroo/main/assets/kota-hp.svg">
-  <img src="assets/kota.svg" width="100%" alt="Kota Bogor malam hari yang dibangun dari riwayat commit: satu jendela menyala adalah satu commit, satu gedung adalah satu bulan">
-</picture>
-
-### Isi kamar
-
-<picture>
-  <source media="(max-width: 600px)" srcset="https://raw.githubusercontent.com/AbdanSyakuroo/abdansyakuroo/main/assets/kamar-hp.svg">
-  <img src="assets/kamar.svg" width="100%" alt="Rak buku berisi bahasa pemrograman yang dipakai, jumlah repo, bulan tersibuk, proyek dengan commit terbanyak, dan radio yang menampilkan jam ngoding">
-</picture>
-
-### Yang sudah jadi
-
-<p align="center">
-  <a href="https://foodie-webdesign.vercel.app"><img src="assets/foodie.webp" width="270" alt="Foodie, web pesan makanan dengan meja putar"></a>
-  <a href="https://nipponvibes.vercel.app"><img src="assets/nipponvibes.webp" width="270" alt="NipponVibes, web paket wisata ke enam kota di Jepang"></a>
-  <a href="https://dungeon-horde.vercel.app"><img src="assets/dungeon-horde.webp" width="270" alt="Dungeon Horde, game pixel bertahan sampai Raja Iblis"></a>
+<p>
+<picture><source media="(max-width: 600px)" srcset="https://raw.githubusercontent.com/AbdanSyakuroo/abdansyakuroo/main/assets/kuro-hp.svg"><img src="assets/kuro.svg" width="100%" align="top" alt="Halo, saya Abdan! Panggil saja Kuro. Saya membuat web, aplikasi mobile, dan sesekali game. Lulusan RPL SMK Informatika Pesat, sekarang di IPB University."></picture>
+<picture><source media="(max-width: 600px)" srcset="https://raw.githubusercontent.com/AbdanSyakuroo/abdansyakuroo/main/assets/kota-hp.svg"><img src="assets/kota.svg" width="100%" align="top" alt="Riwayat commit saya sebagai kota Bogor malam hari: satu jendela untuk satu commit, satu gedung untuk satu bulan, dan bulan yang kosong jadi taman."></picture>
+<picture><source media="(max-width: 600px)" srcset="https://raw.githubusercontent.com/AbdanSyakuroo/abdansyakuroo/main/assets/kamar-hp.svg"><img src="assets/kamar.svg" width="100%" align="top" alt="Rak berisi bahasa yang saya pakai, jumlah repo, bulan tersibuk, dan proyek dengan commit terbanyak. Radio menampilkan jam ngoding saya."></picture>
+<a href="https://foodie-webdesign.vercel.app"><picture><source media="(max-width: 600px)" srcset="https://raw.githubusercontent.com/AbdanSyakuroo/abdansyakuroo/main/assets/foodie-hp.svg" width="100%"><img src="assets/foodie.svg" width="33.33%" align="top" alt="Buka Foodie, web pesan makanan dari meja putar"></picture></a><a
+href="https://nipponvibes.vercel.app"><picture><source media="(max-width: 600px)" srcset="https://raw.githubusercontent.com/AbdanSyakuroo/abdansyakuroo/main/assets/nipponvibes-hp.svg" width="100%"><img src="assets/nipponvibes.svg" width="33.33%" align="top" alt="Buka NipponVibes, web paket wisata ke enam kota di Jepang"></picture></a><a
+href="https://dungeon-horde.vercel.app"><picture><source media="(max-width: 600px)" srcset="https://raw.githubusercontent.com/AbdanSyakuroo/abdansyakuroo/main/assets/dungeon-horde-hp.svg" width="100%"><img src="assets/dungeon-horde.svg" width="33.33%" align="top" alt="Mainkan Dungeon Horde, game pixel bertahan sampai Raja Iblis tumbang"></picture></a>
+<a href="https://github.com/AbdanSyakuroo/FoodieWeb"><picture><source media="(max-width: 600px)" srcset="https://raw.githubusercontent.com/AbdanSyakuroo/abdansyakuroo/main/assets/kode-foodie-hp.svg"><img src="assets/kode-foodie.svg" width="33.33%" align="top" alt="Kode Foodie"></picture></a><a
+href="https://github.com/AbdanSyakuroo/NipponVibes"><picture><source media="(max-width: 600px)" srcset="https://raw.githubusercontent.com/AbdanSyakuroo/abdansyakuroo/main/assets/kode-nipponvibes-hp.svg"><img src="assets/kode-nipponvibes.svg" width="33.33%" align="top" alt="Kode NipponVibes"></picture></a><a
+href="https://github.com/AbdanSyakuroo/Dungeon-Horde"><picture><source media="(max-width: 600px)" srcset="https://raw.githubusercontent.com/AbdanSyakuroo/abdansyakuroo/main/assets/kode-dungeon-horde-hp.svg"><img src="assets/kode-dungeon-horde.svg" width="33.33%" align="top" alt="Kode Dungeon Horde"></picture></a>
+<picture><source media="(max-width: 600px)" srcset="https://raw.githubusercontent.com/AbdanSyakuroo/abdansyakuroo/main/assets/laptop-hp.svg"><img src="assets/laptop.svg" width="100%" align="top" alt="Tutup laptop penuh stiker: React, Next.js, TypeScript, JavaScript, Tailwind CSS, Laravel, PHP, MySQL, React Native, Expo, Figma, dan Git. Mau lihat lebih banyak atau kenalan? Tekan salah satu tombol besar di bawah ini."></picture>
+<a href="https://portofolio-kuro.vercel.app"><picture><source media="(max-width: 600px)" srcset="https://raw.githubusercontent.com/AbdanSyakuroo/abdansyakuroo/main/assets/portofolio-hp.svg"><img src="assets/portofolio.svg" width="50%" align="top" alt="Portofolio"></picture></a><a
+href="https://www.linkedin.com/in/muhammad-abdan-syakuro-28b36238a/"><picture><source media="(max-width: 600px)" srcset="https://raw.githubusercontent.com/AbdanSyakuroo/abdansyakuroo/main/assets/linkedin-hp.svg"><img src="assets/linkedin.svg" width="50%" align="top" alt="LinkedIn"></picture></a>
+<a href="https://github.com/AbdanSyakuroo/abdansyakuroo/tree/main/assets/sumber"><picture><source media="(max-width: 600px)" srcset="https://raw.githubusercontent.com/AbdanSyakuroo/abdansyakuroo/main/assets/penutup-hp.svg"><img src="assets/penutup.svg" width="100%" align="top" alt="Semua gambar di sini dibuat dari kode. Kota dan kamarnya diperbarui tiap hari. Lihat kodenya."></picture></a>
 </p>
-
-Klik layarnya untuk mencoba. Kodenya ada di [Foodie](https://github.com/AbdanSyakuroo/FoodieWeb), [NipponVibes](https://github.com/AbdanSyakuroo/NipponVibes), dan [Dungeon Horde](https://github.com/AbdanSyakuroo/Dungeon-Horde).
-
-### Stiker di laptop
-
-<picture>
-  <source media="(max-width: 600px)" srcset="https://raw.githubusercontent.com/AbdanSyakuroo/abdansyakuroo/main/assets/laptop-hp.svg">
-  <img src="assets/laptop.svg" width="100%" alt="Tutup laptop penuh stiker: React, Next.js, TypeScript, JavaScript, Tailwind CSS, Laravel, PHP, MySQL, React Native, Expo, Figma, dan Git">
-</picture>
-
-<p align="center">
-  <a href="https://portofolio-kuro.vercel.app"><img src="assets/tombol-portofolio.svg" height="54" alt="Portofolio"></a>
-  <a href="https://www.linkedin.com/in/muhammad-abdan-syakuro-28b36238a/"><img src="assets/tombol-linkedin.svg" height="54" alt="LinkedIn"></a>
-</p>
-
-<p align="center"><sub>Semua gambar di halaman ini dibuat dari <a href="assets/sumber">kode</a>. Kota dan isi kamarnya digambar ulang setiap hari dari data GitHub.</sub></p>

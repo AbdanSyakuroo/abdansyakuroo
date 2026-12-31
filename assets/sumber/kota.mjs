@@ -1,6 +1,8 @@
 // Kota Bogor malam hari. Satu gedung = satu bulan, satu jendela menyala = satu commit.
 // Bulan tanpa commit menjadi taman.
 import { Kisi, KUCING, PALET_KUCING, acak, bungkus, campur, lebarTeks } from './piksel.mjs';
+import { GAYA_KUCING, dialogKucing, tinggiKucing } from './dialog.mjs';
+import { tepiKayu } from './ruang.mjs';
 
 const BULAN = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
 export const namaBulan = (kunci, pendek) => {
@@ -96,23 +98,34 @@ function angkot() {
   return k;
 }
 
+const CERITA = 'Tugas saya menyalakan lampu: <satu jendela> untuk <satu commit>. Satu [gedung] itu [satu bulan], dan bulan yang kosong jadi «taman».';
+
 export function gambarKota(data, { hp = false } = {}) {
   const W = hp ? 200 : 320,
-    H = hp ? 166 : 152,
-    TANAH = H - 25,
+    TANAH = hp ? 136 : 122,
+    DIALOG = TANAH + 27,
+    H = DIALOG + tinggiKucing(CERITA, W - 12) + 11,
     r = acak(11);
   const petak = tata(data.bulan, W);
   const terlihat = petak.reduce((s, p) => s + p.n, 0);
   const k = new Kisi(W, H);
 
-  LANGIT.forEach((c, i) => k.kotak(0, Math.round((i * TANAH) / LANGIT.length), W, Math.ceil(TANAH / LANGIT.length) + 1, c));
+  for (let y = 0; y < TANAH; y++) {
+    const f = (y / TANAH) * (LANGIT.length - 1),
+      i = Math.floor(f);
+    for (let x = 0; x < W; x += 2) k.kotak(x, y, 2, 1, LANGIT[i + (f - i > 0.82 || (f - i > 0.6 && ((x >> 1) + y) % 2 === 0) ? 1 : 0)]);
+  }
+  for (let i = 0; i < W / 9; i++) k.px(Math.floor(r() * W), 8 + Math.floor(r() * 56), r() < 0.4 ? '#cfd8ff' : '#6f7cbf');
   const bx = W - (hp ? 26 : 38),
-    by = hp ? 48 : 26;
-  k.oval(bx, by, 17, 17, '#fff0c9', 0.1)
-    .oval(bx, by, 11, 11, '#fff0c9')
-    .oval(bx + 4, by - 3, 3, 3, '#ecd6b0')
-    .oval(bx - 4, by + 4, 2, 2, '#ecd6b0')
-    .kotak(bx - 4, by - 6, 2, 2, '#ecd6b0');
+    by = hp ? 58 : 32;
+  k.oval(bx, by, 21, 21, '#fff0c9', 0.08)
+    .oval(bx, by, 17, 17, '#fff0c9', 0.13)
+    .oval(bx, by, 13, 13, '#ffeec4')
+    .oval(bx + 5, by - 4, 3, 3, '#ecd3a4')
+    .oval(bx + 5.6, by - 3.4, 2, 2, '#f8e3b6')
+    .oval(bx - 5, by + 4, 2, 2, '#ecd3a4')
+    .oval(bx + 4, by + 7, 2, 1.4, '#ecd3a4')
+    .kotak(bx - 6, by - 6, 3, 2, '#ecd3a4');
 
   // Gunung Salak dan kota di kejauhan
   const g = TANAH - 62;
@@ -237,11 +250,15 @@ export function gambarKota(data, { hp = false } = {}) {
 
   // Judul di langit
   const angka = String(data.total);
-  k.teks(angka, 9, 9, '#0c0f2a', 3).teks(angka, 8, 8, '#ffffff', 3);
-  const tx = 8 + lebarTeks(angka, 3) + 6;
-  k.teks('commit', tx, 10, '#ffffff').teks(`sejak ${namaBulan(data.sejak)}`, tx, 21, '#c9d2ff');
-  k.kotak(8, 36, 4, 6, '#ffcf6b').kotak(8, 36, 4, 1, '#ffe9b8').teks('satu jendela = satu commit', 16, 35, '#ffe19a');
-  if (terlihat < data.total) k.teks(`+${data.total - terlihat} sebelum ${namaBulan(petak[0].kunci, true)}`, 8, 47, '#c9d2ff');
+  k.teks(angka, 11, 15, '#0c0f2a', 3).teks(angka, 10, 14, '#ffffff', 3);
+  const tx = 10 + lebarTeks(angka, 3) + 6;
+  k.teks('commit', tx, 16, '#ffffff').teks(`sejak ${namaBulan(data.sejak)}`, tx, 27, '#c9d2ff');
+  if (terlihat < data.total) k.teks(`+${data.total - terlihat} sebelum ${namaBulan(petak[0].kunci, true)}`, 10, 41, '#c9d2ff');
+
+  // balok kusen di atas, dan dialog kucing di trotoar
+  k.kotak(0, 0, W, 6, '#3a2b45').kotak(0, 0, W, 1, '#6a4f6c').kotak(0, 5, W, 1, '#271c33');
+  tepiKayu(k, H - 6);
+  const kedipPotret = dialogKucing(k, CERITA, 6, DIALOG, W - 12);
 
   // ---- Animasi ----
   const LAMA = hp ? 18 : 26,
@@ -296,12 +313,13 @@ export function gambarKota(data, { hp = false } = {}) {
   const kucing = `<g class="j" transform="translate(${puncak.x + Math.floor(puncak.w / 2) - 9} 0)"><g class="jy" transform="translate(0 ${puncak.atas - 11})"><g class="a">${langkah[0]}</g><g class="b">${langkah[1]}</g></g></g>`;
   const mobil = `<g class="o" transform="translate(${Math.round(W * 0.62)} 0)"><path fill="#fff7d6" fill-opacity=".16" d="M1 ${TANAH + 4}l-24 5v5l24-4z"/><g transform="translate(0 ${TANAH - 4})">${angkot().svg()}</g></g>`;
 
+  gaya += GAYA_KUCING;
   const judul = `${data.total} commit sejak ${namaBulan(data.sejak)}, digambar sebagai kota Bogor malam hari: satu jendela menyala adalah satu commit`;
   return bungkus(
     W,
     H,
     judul,
     gaya,
-    `<clipPath id="z"><path d="M0 0h${W}v${TANAH + 15}H0z"/></clipPath>${k.svg()}<g class="d">${kedip.svg()}</g>${isiLampu}<g clip-path="url(#z)">${kucing}${mobil}${hujan}</g>`,
+    `<clipPath id="z"><path d="M0 6h${W}v${TANAH + 9}H0z"/></clipPath>${k.svg()}<g class="d">${kedip.svg()}</g>${isiLampu}<g clip-path="url(#z)">${kucing}${mobil}${hujan}</g>${kedipPotret}`,
   );
 }

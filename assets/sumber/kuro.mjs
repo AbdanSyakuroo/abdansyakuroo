@@ -1,599 +1,547 @@
-// Gambar utama: Kuro ngoding saat malam hujan. Butuh 'npm i sharp' dan ffmpeg.
+// Gambar pembuka: Kuro bicara lewat kotak dialog, seperti di game.
 // Jalankan: node assets/sumber/kuro.mjs
-import { spawnSync } from 'node:child_process';
+import { writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import sharp from 'sharp';
-import { Kisi, acak, lebarTeks } from './piksel.mjs';
-import { STIKER } from './meja.mjs';
+import { Kisi, acak, bungkus, campur, lebarTeks } from './piksel.mjs';
+import { ATAS, badan, kepala } from './tokoh.mjs';
+import { LATAR, beda, bungkusTeks, kotakDialog, kucing, papanNama, polos, taruh, warnai } from './dialog.mjs';
+import { dinding, meja, tepiKayu } from './ruang.mjs';
 
-const W = 320,
-  H = 150,
-  N = 100;
-let k; // kisi yang sedang digambar
-const px = (...a) => k.px(...a),
-  rect = (...a) => k.kotak(...a),
-  ell = (...a) => k.oval(...a),
-  poly = (...a) => k.bidang(...a);
-const rnd = acak(7);
-const wx = 130,
-  wy = 9,
-  ww = 182,
-  wh = 92;
-const sky = ['#161c45', '#1b2455', '#222d66', '#2c3878', '#3b4488', '#514f94', '#6d5a9b', '#8c659c', '#a97098'];
-const bld = [];
-for (let x = wx; x < wx + ww;) {
-  const w = 9 + Math.floor(rnd() * 10),
-    h = 12 + Math.floor(rnd() * 20);
-  const l = [];
-  for (let j = 3; j < h - 1; j += 4)
-    for (let i = 2; i < w - 2; i += 3) if (rnd() < 0.42) l.push([i, j, rnd() < 0.75 ? '#ffcf6b' : '#7fd8ff', rnd() < 0.12 ? Math.floor(rnd() * N) : -1]);
-  bld.push({ x, w, h, l });
-  x += w + (rnd() < 0.3 ? 2 : 0);
-}
-const rain = [...Array(95)].map(() => ({ x: wx + rnd() * (ww + 20), y: rnd() * wh, k: [4, 5, 5][Math.floor(rnd() * 3)], n: rnd() < 0.35 }));
-const lines = [
-  ['$ whoami', '#7ff0c0'],
-  ['Abdan Syakuro', '#f4efff'],
-  ['$ kota', '#7ff0c0'],
-  ['Bogor, hujan terus', '#f4efff'],
-  ['$ karya -a', '#7ff0c0'],
-  ['Foodie', '#ffcf6b'],
-  ['NipponVibes', '#ff9db0'],
-  ['Dungeon Horde', '#8fd6ff'],
-];
-function kamar(t) {
-  k = new Kisi(W, H);
-  const T = t / N,
-    sin = (k, p = 0) => Math.sin((T * k + p) * Math.PI * 2);
-  rect(0, 0, W, H, '#1d1a38');
-  for (let y = 0; y < 118; y += 1) for (let x = 0; x < W; x++) if ((x + y * 3) % 23 === 0) px(x, y, '#24204a');
-  // jendela
-  for (let j = 0; j < wh; j++) {
-    const f = (j / wh) * (sky.length - 1),
-      i = Math.floor(f);
-    for (let x = 0; x < ww; x++) px(wx + x, wy + j, sky[f - i > ((x + j) % 2 ? 0.35 : 0.7) ? Math.min(i + 1, 8) : i]);
+const LANGIT = ['#141a44', '#192150', '#1f295e', '#28346e', '#35407e', '#474a8c', '#5f5697', '#7d629e', '#9c6d9f', '#b77a9c'];
+
+/** Pemandangan di balik jendela: bulan besar, Gunung Salak, dan kota. */
+function pemandangan(W, H, { x, y, w, h, bulan }) {
+  const k = new Kisi(W, H),
+    r = acak(23);
+  const kiri = x,
+    kanan = x + w,
+    dasar = y + h;
+  for (let j = 0; j < h; j++) {
+    const f = (j / h) * (LANGIT.length - 1),
+      i = Math.floor(f),
+      sisa = f - i;
+    for (let q = 0; q < w; q += 2) {
+      const naik = sisa > 0.82 || (sisa > 0.6 && ((q >> 1) + j) % 2 === 0);
+      k.kotak(x + q, y + j, Math.min(2, w - q), 1, LANGIT[Math.min(LANGIT.length - 1, i + (naik ? 1 : 0))]);
+    }
   }
-  ell(288, 27, 9, 9, '#fff0c9');
-  ell(284, 25, 8, 8, '#fff0c9');
-  ell(292, 24, 3, 3, '#ecd6b0');
-  ell(286, 31, 2, 2, '#ecd6b0');
-  ell(288, 27, 14, 14, '#fff0c9', 0.13);
-  const cl = (x, y, c) => {
-    ell(x, y, 17, 4, c);
-    ell(x - 6, y - 4, 8, 5, c);
-    ell(x + 6, y - 3, 7, 4, c);
+  const dalam = (a, b) => a >= kiri && a < kanan && b >= y && b < dasar;
+  const bulat = (cx, cy, j, c, a) => {
+    for (let b = -j; b <= j; b++) for (let q = -j; q <= j; q++) if (q * q + b * b <= j * j + j * 0.6 && dalam(cx + q, cy + b)) k.px(cx + q, cy + b, c, a);
   };
-  const d = Math.round(sin(1) * 3);
-  cl(160 + d, 30, '#39427f');
-  cl(258 - d, 45, '#544f92');
-  poly(
-    [
-      [130, 86],
-      [146, 70],
-      [158, 62],
-      [166, 56],
-      [172, 60],
-      [180, 50],
-      [190, 58],
-      [202, 68],
-      [222, 60],
-      [238, 66],
-      [262, 54],
-      [282, 68],
-      [312, 80],
-      [312, 101],
-      [130, 101],
-    ],
-    '#2b2a5e',
-  );
-  poly(
-    [
-      [158, 62],
-      [166, 56],
-      [172, 60],
-      [180, 50],
-      [190, 58],
-      [184, 60],
-      [178, 57],
-      [170, 65],
-    ],
-    '#3f3c78',
-  );
-  for (const o of bld) {
-    rect(o.x, 101 - o.h, Math.min(o.w, wx + ww - o.x), o.h, '#191737');
-    rect(o.x, 101 - o.h, Math.min(o.w, wx + ww - o.x), 1, '#37346b');
-    for (const [i, j, c, z] of o.l) if (o.x + i < wx + ww - 1 && !(z >= 0 && (t + z) % N < 30)) rect(o.x + i, 101 - o.h + j, 1, 2, c);
+  // bintang
+  for (let i = 0; i < w / 7; i++) {
+    const a = kiri + Math.floor(r() * w),
+      b = y + Math.floor(r() * h * 0.45);
+    k.px(a, b, r() < 0.4 ? '#cfd8ff' : '#7f8ccf');
   }
-  for (const r of rain) {
-    const y = (r.y + T * wh * r.k) % wh,
-      x = r.x - y * 0.18;
-    for (let i = 0; i < (r.n ? 6 : 3); i++)
-      if (y + i < wh && x - i * 0.18 >= wx && x - i * 0.18 < wx + ww) px(x - i * 0.18, wy + y + i, '#bcd4ff', r.n ? 0.6 : 0.32);
+  // bulan
+  const [bx, by, br] = bulan;
+  bulat(bx, by, br + 9, '#fff0c9', 0.09);
+  bulat(bx, by, br + 4, '#fff0c9', 0.13);
+  bulat(bx, by, br, '#ffeec4');
+  for (let b = -br; b <= br; b++)
+    for (let q = -br; q <= br; q++)
+      if (q * q + b * b <= br * br && (q + br * 0.24) ** 2 + (b + br * 0.2) ** 2 > (br * 1.04) ** 2) dalam(bx + q, by + b) && k.px(bx + q, by + b, '#f2d9a8');
+  for (const [q, b, j] of [
+    [0.45, -0.5, 0.17],
+    [0.72, -0.02, 0.12],
+    [0.3, -0.78, 0.08],
+    [-0.4, -0.6, 0.12],
+    [0.62, 0.42, 0.16],
+    [-0.68, 0.06, 0.13],
+    [0.1, -0.2, 0.1],
+  ]) {
+    bulat(Math.round(bx + q * br), Math.round(by + b * br), Math.max(1, Math.round(j * br)), '#ecd3a4');
+    bulat(Math.round(bx + q * br) + 1, Math.round(by + b * br) + 1, Math.max(1, Math.round(j * br) - 1), '#f8e3b6');
   }
-  const fr = '#3a2b45',
-    fl = '#5d4560';
-  rect(wx - 4, wy - 4, ww + 8, 4, fr);
-  rect(wx - 4, wy - 4, ww + 8, 1, fl);
-  rect(wx - 4, wy, 4, wh, fr);
-  rect(wx + ww, wy, 4, wh, fr);
-  rect(wx + 59, wy, 3, wh, fr);
-  rect(wx + 120, wy, 3, wh, fr);
-  rect(wx - 7, 101, ww + 14, 4, fl);
-  rect(wx - 7, 105, ww + 14, 2, fr);
-  // lampu gantung
-  const bulbs = ['#ffcf6b', '#ff8fa3', '#7ff0c0', '#8fd6ff'];
-  for (let x = 0; x <= ww + 6; x++) {
-    const y = 6 + Math.sin(((x % 47) / 47) * Math.PI) * 7;
-    px(wx - 3 + x, y, '#17142c');
-    if (x % 12 === 6) {
-      const c = bulbs[Math.floor(x / 12) % 4],
-        on = (Math.floor(t / 12.5) + Math.floor(x / 12)) % 4 !== 0;
-      rect(wx - 4 + x, y + 1, 2, 3, c, on ? 1 : 0.45);
-      if (on) ell(wx - 3 + x, y + 2, 4, 4, c, 0.16);
-    }
-  }
-  // meja
-  rect(0, 121, W, 29, '#5a3545');
-  rect(0, 121, W, 2, '#8d5560');
-  rect(0, 123, W, 1, '#6d414f');
-  for (const [x, y, w] of [
-    [12, 130, 40],
-    [90, 138, 60],
-    [150, 129, 22],
-    [250, 134, 46],
-    [190, 144, 50],
-    [20, 145, 34],
-  ])
-    rect(x, y, w, 1, '#4c2b3b');
-  // orang
-  const bob = [0, 1, 1, 0][Math.floor(t / 6.25) % 4],
-    cx = 218,
-    o = '#120f20';
-  poly(
-    [
-      [178, 122],
-      [182, 109],
-      [193, 100],
-      [210, 97],
-      [226, 97],
-      [243, 100],
-      [254, 109],
-      [258, 122],
-    ],
-    o,
-  );
-  poly(
-    [
-      [180, 122],
-      [184, 110],
-      [194, 102],
-      [210, 98],
-      [226, 98],
-      [242, 102],
-      [252, 110],
-      [256, 122],
-    ],
-    '#e2574c',
-  );
-  poly(
-    [
-      [180, 122],
-      [184, 110],
-      [190, 106],
-      [188, 122],
-    ],
-    '#b63d45',
-  );
-  poly(
-    [
-      [256, 122],
-      [252, 110],
-      [246, 106],
-      [248, 122],
-    ],
-    '#b63d45',
-  );
-  ell(cx, 101, 15, 5, '#b63d45');
-  rect(cx - 4, 93, 8, 9, '#c98a68');
-  const y0 = bob;
-  ell(cx, 66 + y0, 24, 23, o);
-  ell(cx, 66 + y0, 23, 22, '#221d3a');
-  poly(
-    [
-      [195, 68 + y0],
-      [191, 86 + y0],
-      [199, 82 + y0],
-      [202, 90 + y0],
-      [206, 80 + y0],
-    ],
-    '#221d3a',
-  );
-  poly(
-    [
-      [241, 68 + y0],
-      [245, 86 + y0],
-      [237, 82 + y0],
-      [234, 90 + y0],
-      [230, 80 + y0],
-    ],
-    '#221d3a',
-  );
-  const sk = '#e9b18c',
-    sh = '#cf8f70';
-  poly(
-    [
-      [201, 64],
-      [235, 64],
-      [236, 78],
-      [232, 87],
-      [225, 93],
-      [218, 96],
-      [211, 93],
-      [204, 87],
-      [200, 78],
-    ].map((p) => [p[0], p[1] + y0]),
-    sk,
-  );
-  poly(
-    [
-      [201, 64],
-      [235, 64],
-      [235, 70],
-      [201, 70],
-    ].map((p) => [p[0], p[1] + y0]),
-    sh,
-  );
-  // mata
-  const bl = [30, 31, 78, 79].includes(t);
-  for (const s of [-1, 1]) {
-    const ex = cx + s * 9 - 3,
-      ey = 75 + y0;
-    if (bl) {
-      rect(ex - 1, ey + 5, 8, 1, o);
-      rect(ex, ey + 6, 6, 1, sh);
-    } else {
-      rect(ex, ey, 7, 9, '#ffffff');
-      rect(ex - 1, ey - 1, 9, 2, o);
-      px(s < 0 ? ex - 2 : ex + 8, ey, o);
-      rect(ex + 1, ey + 1, 5, 8, '#27418f');
-      rect(ex + 1, ey + 5, 5, 3, '#4fc3e8');
-      rect(ex + 2, ey + 3, 3, 3, '#101a44');
-      rect(ex + 1, ey + 2, 2, 2, '#ffffff');
-      px(ex + 5, ey + 7, '#d8fbff');
-      rect(ex + 1, ey + 9, 5, 1, sh);
-    }
-    rect(ex, ey - 5, 7, 1, o);
-    rect(cx + s * 13 - 2, 87 + y0, 4, 1, '#ef8076');
-  }
-  px(cx, 85 + y0, sh);
-  rect(cx - 3, 89 + y0, 6, 1, '#7c3440');
-  px(cx - 4, 88 + y0, '#7c3440');
-  px(cx + 3, 88 + y0, '#7c3440');
-  // poni
-  for (const p of [
-    [
-      [196, 70],
-      [198, 54],
-      [212, 50],
-      [207, 77],
-    ],
-    [
-      [204, 56],
-      [218, 48],
-      [216, 75],
-      [209, 66],
-    ],
-    [
-      [212, 52],
-      [228, 50],
-      [225, 77],
-      [218, 65],
-    ],
-    [
-      [222, 50],
-      [238, 56],
-      [234, 76],
-      [227, 66],
-    ],
-    [
-      [230, 54],
-      [241, 62],
-      [238, 80],
-      [233, 70],
-    ],
-  ])
-    poly(
-      p.map((q) => [q[0], q[1] + y0]),
-      '#221d3a',
-    );
-  poly(
-    [
-      [214, 46],
-      [211, 36],
-      [219, 43],
-      [226, 37],
-      [225, 46],
-    ].map((q) => [q[0], q[1] + y0]),
-    '#221d3a',
-  );
-  for (let x = -15; x <= 15; x++) {
-    const y = 58 + x * x * 0.022 + y0;
-    if (x % 6) rect(cx + x, y, 1, (x + 30) % 4 ? 2 : 3, '#5a5fae');
-  }
-  // headphone
-  for (let a = 0; a <= 180; a += 1) {
-    const r = (a * Math.PI) / 180;
-    for (const [q, c] of [
-      [25, '#fff4dc'],
-      [26, '#fff4dc'],
-      [27, '#d9b98f'],
+  // awan tipis
+  const awan = (cx, cy, p, c, a) => {
+    for (const [q, b, l, t] of [
+      [-0.5, 0, 0.62, 3],
+      [-0.28, -3, 0.4, 3],
+      [0.1, -5, 0.34, 3],
+      [0.05, 0, 0.6, 4],
+      [0.42, -2, 0.3, 3],
     ])
-      px(cx + Math.cos(r) * q, 69 + y0 - Math.sin(r) * (q - 1), c);
-  }
-  for (const s of [-1, 1]) {
-    ell(cx + s * 25, 76 + y0, 5, 9, o);
-    ell(cx + s * 25, 76 + y0, 4, 8, '#ffbd3d');
-    ell(cx + s * 26, 76 + y0, 2, 5, '#fff4dc');
-  }
-  // laptop
-  poly(
+      for (let i = 0; i < l * p; i++) for (let j = 0; j < t; j++) dalam(cx + q * p + i, cy + b + j) && k.px(cx + q * p + i, cy + b + j, c, a);
+  };
+  awan(kiri + w * 0.16, y + h * 0.27, 40, '#4b5296', 0.8);
+  awan(bx + br * 0.75, by + br * 0.62, 46, '#6d659f', 0.92);
+  awan(kiri + w * 0.9, y + h * 0.2, 34, '#444c90', 0.8);
+  // Gunung Salak
+  const g = dasar - h * 0.52;
+  k.bidang(
     [
-      [192, 105],
-      [244, 105],
-      [248, 125],
-      [188, 125],
-    ],
-    o,
+      [0, 0.86],
+      [0.08, 0.66],
+      [0.16, 0.5],
+      [0.22, 0.28],
+      [0.26, 0.34],
+      [0.31, 0.12],
+      [0.36, 0.3],
+      [0.4, 0.24],
+      [0.5, 0.58],
+      [0.62, 0.5],
+      [0.74, 0.66],
+      [0.85, 0.44],
+      [0.93, 0.6],
+      [1, 0.52],
+      [1, 2],
+      [0, 2],
+    ].map(([a, b]) => [kiri + a * w, Math.min(dasar, g + b * h * 0.4)]),
+    '#38366f',
   );
-  poly(
+  k.bidang(
     [
-      [193, 106],
-      [243, 106],
-      [247, 124],
-      [189, 124],
-    ],
-    '#aeb6d6',
+      [0.16, 0.5],
+      [0.22, 0.28],
+      [0.26, 0.34],
+      [0.31, 0.12],
+      [0.36, 0.3],
+      [0.33, 0.4],
+      [0.29, 0.36],
+      [0.25, 0.58],
+      [0.21, 0.5],
+      [0.15, 0.7],
+    ].map(([a, b]) => [kiri + a * w, g + b * h * 0.4]),
+    '#4d4988',
   );
-  poly(
-    [
-      [193, 106],
-      [243, 106],
-      [243, 108],
-      [193, 108],
-    ],
-    '#e3e8fb',
-  );
-  poly(
-    [
-      [228, 108],
-      [243, 108],
-      [247, 124],
-      [235, 124],
-    ],
-    '#99a1c6',
-  );
-  rect(186, 124, 64, 3, '#79809f');
-  rect(186, 127, 64, 1, o);
-  rect(212, 97 + 0, 1, 8, '#fff4dc');
-  rect(223, 97, 1, 7, '#fff4dc');
-  const gl = 0.75 + 0.25 * sin(4);
-  for (const [x, y, w, h] of [
-    [-10, 0, 2, 2],
-    [-12, 2, 2, 2],
-    [-14, 4, 2, 2],
-    [-12, 6, 2, 2],
-    [-10, 8, 2, 2],
-    [8, 0, 2, 2],
-    [10, 2, 2, 2],
-    [12, 4, 2, 2],
-    [10, 6, 2, 2],
-    [8, 8, 2, 2],
-    [2, -1, 2, 3],
-    [0, 2, 2, 4],
-    [-2, 6, 2, 4],
-  ])
-    rect(cx + x, 111 + y, w, h, '#fdfbff', gl);
-  // kopi
-  rect(158, 111, 15, 14, o);
-  rect(159, 112, 13, 12, '#f3e9dc');
-  rect(169, 112, 3, 12, '#cdbfb8');
-  rect(159, 112, 13, 2, '#5b3226');
-  rect(154, 114, 4, 8, o);
-  rect(156, 116, 2, 4, '#5a3545');
-  rect(162, 117, 5, 4, '#e2574c');
-  for (let i = 0; i < 3; i++)
-    for (let k = 0; k < 11; k++) {
-      const y = 109 - ((k + T * 44 + i * 5) % 16);
-      px(161 + i * 4 + Math.sin(y * 0.5 + i + T * Math.PI * 4) * 1.6, y, '#ffffff', 0.5 * (1 - (109 - y) / 17));
+  // kota: baris jauh lalu baris dekat
+  for (let a = kiri; a < kanan;) {
+    const l = 5 + Math.floor(r() * 8),
+      t = 12 + Math.floor(r() * 14);
+    k.kotak(a, dasar - t, Math.min(l, kanan - a), t, '#2a2858');
+    for (let i = 0; i < 4; i++) {
+      const u = a + 1 + Math.floor(r() * (l - 2)),
+        v = dasar - t + 2 + Math.floor(r() * (t - 4));
+      if (u < kanan) k.px(u, v, '#a98a86');
     }
-  // kucing
-  const kx = 285,
-    ck = '#0e0c18',
-    rm = '#5b5f9e';
-  for (let i = 0; i < 24; i++) {
-    const f = i / 24,
-      x = kx + 13 + Math.sin(f * 2.6) * 11 + sin(2) * f * f * 5,
-      y = 122 - f * 24;
-    ell(x, y, 2, 2, rm);
+    a += l;
   }
-  for (let i = 0; i < 24; i++) {
-    const f = i / 24,
-      x = kx + 13 + Math.sin(f * 2.6) * 11 + sin(2) * f * f * 5,
-      y = 122 - f * 24;
-    ell(x - 0.5, y, 1, 2, ck);
+  const kedip = new Kisi(W, H);
+  for (let a = kiri; a < kanan;) {
+    const l = 9 + Math.floor(r() * 10),
+      t = 9 + Math.floor(r() * 17),
+      lebar = Math.min(l, kanan - a);
+    k.kotak(a, dasar - t, lebar, t, '#171532')
+      .kotak(a, dasar - t, lebar, 1, '#3d3a72')
+      .kotak(a, dasar - t, 1, t, '#2a2858');
+    for (let b = dasar - t + 3; b < dasar - 1; b += 4)
+      for (let q = a + 2; q < a + l - 2; q += 3) if (q + 1 < kanan && r() < 0.5) (r() < 0.12 ? kedip : k).kotak(q, b, 1, 2, r() < 0.78 ? '#ffcf6b' : '#8fd6ff');
+    if (r() < 0.35 && a + 4 < kanan) k.kotak(a + 3, dasar - t - 5, 1, 5, '#3d3a72') && kedip.px(a + 3, dasar - t - 6, '#ff5a5a');
+    a += l + (r() < 0.25 ? 2 : 0);
   }
-  ell(kx, 112, 14, 13, rm);
-  ell(kx, 113, 13, 13, ck);
-  ell(kx, 94, 12, 10, rm);
-  ell(kx, 95, 12, 10, ck);
-  for (const s of [-1, 1]) {
-    poly(
-      [
-        [kx + s * 12, 92],
-        [kx + s * 11, 78],
-        [kx + s * 2, 87],
-      ],
-      rm,
-    );
-    poly(
-      [
-        [kx + s * 11, 92],
-        [kx + s * 10.4, 81],
-        [kx + s * 2, 88],
-      ],
-      ck,
-    );
-    poly(
-      [
-        [kx + s * 9, 89],
-        [kx + s * 9, 84],
-        [kx + s * 5, 88],
-      ],
-      '#c9566b',
-    );
-  }
-  const cb = t >= 52 && t < 55;
-  for (const s of [-1, 1]) {
-    if (cb) rect(kx + s * 5 - 2, 95, 4, 1, '#ffd34d');
-    else {
-      rect(kx + s * 5 - 2, 92, 4, 5, '#ffd34d');
-      rect(kx + s * 5 - 2 + (t < 50 ? 1 : 2), 92, 1, 5, ck);
-    }
-  }
-  rect(kx - 1, 98, 2, 1, '#ef8076');
-  for (const s of [-1, 1]) {
-    rect(kx + s * 10 - (s < 0 ? 3 : 0), 98, 4, 1, '#8a8fc4');
-  }
-  rect(kx - 9, 104, 18, 2, '#e2574c');
-  rect(kx - 1, 105, 3, 3, '#ffd34d');
-  ell(kx - 5, 125, 4, 2, ck);
-  ell(kx + 5, 125, 4, 2, ck);
-  // tanaman
-  rect(131, 111, 13, 13, '#c4685a');
-  rect(130, 109, 15, 3, '#de8570');
-  for (const [x, y] of [
-    [-9, -14],
-    [-4, -20],
-    [2, -22],
-    [8, -17],
-    [11, -10],
-  ]) {
-    poly(
-      [
-        [137, 109],
-        [137 + x - 2, 109 + y + 4],
-        [137 + x, 109 + y],
-        [137 + x + 2, 109 + y + 5],
-        [139, 109],
-      ],
-      x % 2 ? '#3f9a78' : '#56b98c',
-    );
-  }
-  // nada
-  for (const [x, p] of [
-    [250, 0],
-    [178, 0.5],
-  ]) {
-    const f = (T * 2 + p) % 1,
-      y = 62 - f * 26,
-      a = f < 0.15 ? f / 0.15 : 1 - Math.max(0, (f - 0.6) / 0.4),
-      X = x + Math.sin(f * 7) * 3;
-    rect(X, y, 1, 7, '#ffcf6b', a);
-    rect(X, y, 4, 2, '#ffcf6b', a);
-    rect(X - 3, y + 6, 4, 3, '#ffcf6b', a);
-  }
-  return k;
+  return { diam: k, kedip };
 }
-// bebek karet dan catatan di meja, hanya muat di versi laptop
-function hiasan() {
-  k.tempel(bebek, 14, 119);
-  rect(54, 130, 70, 17, '#3d2433');
-  rect(53, 128, 70, 17, '#ffe08a');
-  rect(53, 128, 70, 2, '#fff0b8');
-  rect(119, 141, 4, 4, '#d9b45a');
-  k.teks('todo: tidur', 58, 133, '#5b3510');
+
+function hujan({ x, y, w }, benih) {
+  const r = acak(benih);
+  return [0, 1, 2]
+    .map((i) => {
+      let d = '';
+      for (let n = 0; n < w / 7; n++) {
+        const a = Math.floor(x + r() * (w + 18)),
+          b = Math.floor(y + r() * 100),
+          p = 4 + i * 2;
+        for (const u of [-1, 0, 1]) d += `M${a - u * 18} ${b + u * 100}l${(-p * 0.18).toFixed(2)} ${p}`;
+      }
+      return `<path class="hj" style="animation-duration:${[1.25, 0.95, 0.75][i]}s" d="${d}" fill="none" stroke="#d3e2ff" stroke-opacity="${[0.28, 0.42, 0.6][i]}" stroke-width=".9" shape-rendering="auto"/>`;
+    })
+    .join('');
 }
-const bebek = STIKER.bebek();
-function nama(x, y) {
-  k.teks('KURO', x + 2, y + 3, '#0d0b1c', 4).teks('KURO', x, y, '#ff8fa3', 4);
-}
-function terminal(t, x, y, w) {
-  rect(x, y, w, 75, '#0d0b1c');
-  rect(x + 1, y + 1, w - 2, 73, '#14122a');
-  rect(x + 1, y + 1, w - 2, 7, '#322d5c');
-  ['#ff6b6b', '#ffcf6b', '#5fd99a'].forEach((c, i) => rect(x + 4 + i * 5, y + 3, 3, 3, c));
-  let sisa = t < 4 ? 0 : (t - 4) * 1.75;
-  lines.forEach(([s, c], i) => {
-    const n = Math.max(0, Math.min(s.length, Math.floor(sisa))),
-      b = y + 10 + i * 8;
-    if (n) k.teks(s.slice(0, n), x + 5, b, c);
-    if (sisa >= 0 && (sisa < s.length || i === 7) && Math.floor(t / 5) % 2 === 0) rect(x + 5 + (n ? lebarTeks(s.slice(0, n)) + 2 : 0), b, 4, 7, '#7ff0c0');
-    sisa -= s.length;
-  });
-}
-function laptop(t) {
-  kamar(t);
-  hiasan();
-  nama(9, 8);
-  terminal(t, 6, 43, 118);
-  return k;
-}
-function hp(t) {
-  const adegan = kamar(t);
-  k = new Kisi(200, 252).kotak(0, 0, 200, 252, '#1d1a38');
-  for (let y = 0; y < 60; y++) for (let x = 0; x < 200; x++) if ((x + y * 3) % 23 === 0) px(x, y, '#24204a');
-  k.kotak(0, 180, 200, 72, '#5a3545');
-  k.tempel(adegan, -120, 36);
-  nama(9, 6);
-  terminal(t, 8, 169, 184);
+
+// ---- Papan neon KURO, huruf O-nya kepala kucing ----
+const NEON = [
+  ['M1 0 L1 24', 'M15 0 Q12 8 3 12 Q13 15 16 24'],
+  ['M1 0 L1 15 Q1 24 9 24 Q17 24 17 15 L17 0'],
+  ['M1 24 L1 0 L9 0 Q17 0 17 7 Q17 13 9 13 L2 13', 'M10 13 L17 24'],
+  ['M9.5 1 Q1 1 1 12.5 Q1 24 9.5 24 Q18 24 18 12.5 Q18 1 9.5 1', 'M1.6 8 L1.6 -6 L7.6 0.8', 'M17.6 8 L17.6 -6 L11.4 0.8'],
+];
+function neon(latar, x, y, nyala) {
+  const k = new Kisi(latar.w, latar.h),
+    tabung = new Set();
+  const semua = NEON.flatMap((h, i) => h.map((d) => [d, x + i * 24]));
+  const luar = new Kisi(latar.w, latar.h);
+  for (const [d, a] of semua) luar.garis(d, '#ffffff', 3, 1, a, y);
+  luar.isi.forEach((c, i) => c && tabung.add(i));
+  if (nyala)
+    for (let j = 0; j < y + 40; j++)
+      for (let i = 0; i < x + 108; i++) {
+        let dekat = 99;
+        for (let b = -11; b <= 11 && dekat > 1; b++)
+          for (let q = -11; q <= 11; q++) if (tabung.has((j + b) * latar.w + i + q) && i + q >= 0 && i + q < latar.w) dekat = Math.min(dekat, Math.hypot(q, b));
+        const a = dekat < 2.3 ? 0.42 : dekat < 4.6 ? 0.27 : dekat < 7.2 ? 0.16 : dekat < 10.4 ? 0.08 : 0,
+          asli = latar.warna(i, j);
+        if (a && asli) k.px(i, j, campur(asli, '#ff5f8f', a));
+      }
+  for (const [d, a] of semua) k.garis(d, nyala ? '#ff7a9f' : '#5a3350', 3, 1, a, y);
+  for (const [d, a] of semua) k.garis(d, nyala ? '#ffe9ee' : '#7a4a68', 1, 1, a, y);
+  const o = x + 72;
+  for (const q of [6, 12]) k.kotak(o + q, y + 10, 2, 4, nyala ? '#ffd96b' : '#6b5650');
+  k.px(o + 9, y + 16, nyala ? '#ffd96b' : '#6b5650').px(o + 10, y + 16, nyala ? '#ffd96b' : '#6b5650');
   return k;
 }
 
-const byte = (g) => {
-  const b = Buffer.alloc(g.w * g.h * 3);
-  g.isi.forEach((c, i) => {
-    const n = parseInt(c.slice(1), 16);
-    b[i * 3] = n >> 16;
-    b[i * 3 + 1] = (n >> 8) & 255;
-    b[i * 3 + 2] = n & 255;
-  });
-  return b;
-};
-const jalur = (n) => fileURLToPath(new URL('../' + n, import.meta.url));
-for (const [berkas, buat, skala] of [
-  ['kuro', laptop, 4],
-  ['kuro-hp', hp, 3],
-]) {
-  const satu = buat(90),
-    { w, h } = satu;
-  await sharp(byte(satu), { raw: { width: w, height: h, channels: 3 } })
-    .resize(w * skala, h * skala, { kernel: 'nearest' })
-    .png({ palette: true })
-    .toFile(jalur(berkas + '.png'));
-  const semua = Buffer.concat(Array.from({ length: N }, (_, t) => byte(buat(t))));
-  const r = spawnSync(
-    'ffmpeg',
-    [
-      '-y',
-      '-v',
-      'error',
-      '-f',
-      'rawvideo',
-      '-pix_fmt',
-      'rgb24',
-      '-s',
-      `${w}x${h}`,
-      '-r',
-      '12.5',
-      '-i',
-      '-',
-      '-vf',
-      `scale=${w * skala}:${h * skala}:flags=neighbor,split[a][b];[a]palettegen=max_colors=160[p];[b][p]paletteuse=dither=none:diff_mode=rectangle`,
-      '-loop',
-      '0',
-      jalur(berkas + '.gif'),
-    ],
-    { input: semua, maxBuffer: 1e9 },
-  );
-  if (r.status) throw new Error(String(r.stderr));
+function kusen(k, { x, y, w, h }, tiang) {
+  const c = '#3a2b45',
+    t = '#6a4f6c',
+    g = '#271c33';
+  k.kotak(x - 5, y - 5, w + 10, 5, c)
+    .kotak(x - 5, y - 5, w + 10, 1, t)
+    .kotak(x, y - 1, w, 1, g);
+  k.kotak(x - 5, y, 5, h, c)
+    .kotak(x - 5, y, 1, h, t)
+    .kotak(x - 1, y, 1, h, g);
+  k.kotak(x + w, y, 5, h, c)
+    .kotak(x + w, y, 1, h, t)
+    .kotak(x + w + 4, y, 1, h, g);
+  for (const q of tiang) k.kotak(q, y, 3, h, c).kotak(q, y, 1, h, t);
+  k.kotak(x - 9, y + h, w + 18, 5, t)
+    .kotak(x - 9, y + h, w + 18, 1, '#8d6d88')
+    .kotak(x - 9, y + h + 4, w + 18, 2, g);
 }
+function monitor(k, x, y, w, h) {
+  const c = '#8f8ab4',
+    t = '#c3bee2',
+    g = '#5b5683',
+    o = '#17132c';
+  // kaki
+  k.kotak(x + w / 2 - 13, y + h, 26, 5, g)
+    .kotak(x + w / 2 - 21, y + h + 5, 42, 4, o)
+    .kotak(x + w / 2 - 20, y + h + 5, 40, 2, c)
+    .kotak(x + w / 2 - 20, y + h + 5, 40, 1, t);
+  k.papan(x - 1, y - 1, w + 2, h + 2, o)
+    .papan(x, y, w, h, c)
+    .kotak(x + 1, y, w - 2, 1, t)
+    .kotak(x, y + 1, 1, h - 2, t)
+    .kotak(x + w - 1, y + 1, 1, h - 2, g)
+    .kotak(x + 1, y + h - 1, w - 2, 1, g);
+  k.papan(x + 4, y + 4, w - 8, h - 13, g).kotak(x + 5, y + 5, w - 10, h - 15, '#0f1230');
+  k.kotak(x + w - 11, y + h - 6, 3, 2, '#7ff0c0')
+    .kotak(x + w - 17, y + h - 6, 3, 2, g)
+    .kotak(x + 7, y + h - 6, 16, 1, g)
+    .kotak(x + 7, y + h - 4, 16, 1, g);
+  return { x: x + 5, y: y + 5, w: w - 10, h: h - 15 };
+}
+function bebek(k, x, y) {
+  k.cap(
+    [
+      '..........hhyy....',
+      '.........hyyyyy...',
+      '.........yyyKyyoo.',
+      'y........yyyKyyooo',
+      'yy.......yyyyyyrr.',
+      'yyy.....yyyyyyy...',
+      'yyyyyyyyyyyyyyyy..',
+      'hyyyyddddyyyyyyyy.',
+      'yyyydddddddyyyyyy.',
+      '.yyyyddddddyyyyyd.',
+      '..yyyyyddyyyyyyd..',
+      '...ddyyyyyyyydd...',
+      '.....dddddddd.....',
+    ],
+    x,
+    y,
+    { y: '#ffcf3d', h: '#fff0b8', d: '#eaa52c', K: '#17142c', o: '#f5762f', r: '#c94a1c' },
+  );
+}
+function tanaman(k, x, y) {
+  // daun lebar di pot tanah liat; x,y = tengah bibir pot
+  const daun = [
+    ['M0 0 Q-13 -7 -17 -19 Q-5 -17 1 -2 Z', '#2f8068'],
+    ['M0 0 Q13 -6 18 -17 Q6 -17 -1 -2 Z', '#2f8068'],
+    ['M0 0 Q-10 -14 -7 -29 Q3 -20 2 -1 Z', '#3a9476'],
+    ['M0 0 Q-2 -17 8 -31 Q13 -15 3 -1 Z', '#3a9476'],
+  ];
+  for (const [d, c] of daun) k.isiAlur(d, c, 1, x, y);
+  k.garis('M0 -1 Q-10 -8 -15 -17', '#46a583', 1, 1, x, y)
+    .garis('M0 -1 Q10 -8 16 -16', '#46a583', 1, 1, x, y)
+    .garis('M0 -2 Q-6 -15 -6 -26', '#6ed3a8', 1, 1, x, y)
+    .garis('M1 -2 Q2 -17 8 -28', '#6ed3a8', 1, 1, x, y);
+  k.kotak(x - 9, y, 18, 4, '#e0906f')
+    .kotak(x - 9, y, 18, 1, '#f4b08c')
+    .kotak(x - 9, y + 3, 18, 1, '#a9523f');
+  k.isiAlur('M-7 4 L7 4 L5 17 L-5 17 Z', '#c96c50', 1, x, y).isiAlur('M3 4 L7 4 L5 17 L2 17 Z', '#a9523f', 1, x, y);
+}
+function cangkir(k, x, y) {
+  k.papan(x - 1, y - 1, 16, 15, '#17132c')
+    .papan(x + 12, y + 2, 7, 8, '#17132c')
+    .kotak(x + 14, y + 4, 3, 4, '#5a3545');
+  k.papan(x, y, 14, 13, '#fff1d6')
+    .kotak(x + 11, y + 1, 3, 11, '#d3b795')
+    .kotak(x + 1, y, 12, 2, '#5b3226')
+    .kotak(x + 13, y + 3, 4, 1, '#fff1d6')
+    .kotak(x + 17, y + 4, 1, 4, '#d3b795')
+    .kotak(x + 13, y + 8, 4, 1, '#d3b795');
+  k.cap(['r...r', 'rr.rr', 'rrrrr', 'r.r.r', 'rrrrr', '.rrr.'], x + 4, y + 4, { r: '#2a2140' });
+}
+function laptop(k, x, y) {
+  // tutup laptop penuh stiker mini, sama seperti gambar laptop di bawah
+  k.isiAlur('M7 0 L75 0 L80 29 L2 29 Z', '#17132c', 1, x, y)
+    .isiAlur('M8 1 L74 1 L79 28 L3 28 Z', '#aeb6d6', 1, x, y)
+    .isiAlur('M56 1 L74 1 L79 28 L66 28 Z', '#99a1c6', 1, x, y)
+    .kotak(x + 8, y + 1, 66, 1, '#eef2ff');
+  k.kotak(x - 4, y + 28, 90, 4, '#17132c')
+    .kotak(x - 3, y + 28, 88, 3, '#7f87a8')
+    .kotak(x - 3, y + 28, 88, 1, '#cbd2ec');
+  const s = (a, b, w, h, c) => k.papan(x + a - 1, y + b - 1, w + 2, h + 2, '#ffffff').kotak(x + a, y + b, w, h, c);
+  s(11, 5, 11, 9, '#20232a').cap(
+    ['....ccc....', '...c...c...', '.ccccccccc.', 'c..c...c..c', 'c..c.C.c..c', 'c..c...c..c', '.ccccccccc.', '...c...c...', '....ccc....'],
+    x + 11,
+    y + 5,
+    { c: '#4cc3e8', C: '#ffffff' },
+  );
+  s(26, 4, 9, 9, '#3178c6').teks('T', x + 28, y + 5, '#ffffff');
+  s(11, 19, 14, 5, '#f0382b').kotak(x + 13, y + 21, 10, 1, '#ffffff');
+  s(29, 17, 9, 8, '#8a5cc9')
+    .kotak(x + 31, y + 20, 3, 1, '#ffffff')
+    .kotak(x + 32, y + 19, 1, 3, '#ffffff')
+    .px(x + 36, y + 20, '#ffcf6b');
+  k.cap(
+    [
+      '.w.........w.',
+      'wKw.......wKw',
+      'wKKwwwwwwwKKw',
+      'wKKKKKKKKKKKw',
+      'wKKKKKKKKKKKw',
+      'wKKyyKKKyyKKw',
+      'wKKyyKKKyyKKw',
+      'wKKKKKpKKKKKw',
+      '.wKKKKKKKKKw.',
+      '..wwwwwwwww..',
+    ],
+    x + 41,
+    y + 8,
+    { w: '#ffffff', K: '#17142c', y: '#ffd34d', p: '#ff8fa3' },
+  );
+  s(59, 5, 8, 8, '#f7df1e').teks('J', x + 60, y + 5, '#2b2410');
+  s(59, 18, 13, 6, '#0b1b33').cap(['.ww...w', 'w..www.'], x + 62, y + 20, { w: '#38bdf8' });
+}
+
+// ---- Teks yang diketik ----
+/** Menutup teks lalu membukanya huruf demi huruf. Tanpa animasi, teksnya langsung terlihat semua. */
+function ketik(id, s, x, y, { warna = [['', '#fff7e6']], skala = 1, latar, mulai, cepat }) {
+  const k = new Kisi(x + lebarTeks(s, skala) + 2, y + 9 * skala);
+  let geser = x;
+  for (const [potong, c] of warna) {
+    k.teks(potong, geser, y, c, skala);
+    geser += lebarTeks(potong, skala) + skala;
+  }
+  const lama = s.length * cepat,
+    w = lebarTeks(s, skala) + skala + 1;
+  let kunci = '',
+    jarak = 0;
+  [...s].forEach((h, i) => {
+    kunci += `${((i / s.length) * 100).toFixed(1)}%{opacity:1;transform:translate(${jarak}px,0)}`;
+    jarak += lebarTeks(h, skala) + skala;
+  });
+  return {
+    isi: `${k.svg()}<g clip-path="url(#d)"><path class="${id}" opacity="0" fill="${latar}" d="M${x} ${y - 1}h${w}v${9 * skala + 1}h-${w}z"/></g>`,
+    gaya: `.${id}{animation:${id} ${lama.toFixed(2)}s steps(1) ${mulai.toFixed(2)}s both}@keyframes ${id}{${kunci}100%{opacity:0}}`,
+    selesai: mulai + lama,
+  };
+}
+const SAPA =
+  'Panggil saja {Kuro}. Saya membuat <web>, <aplikasi mobile>, dan sesekali <game>. Lulusan RPL [SMK Informatika Pesat], sekarang di [IPB University].';
+const JARAK = 11; // jarak antarbaris dialog
+
+const TATA = {
+  '': {
+    W: 320,
+    jendela: { x: 121, y: 12, w: 188, h: 97, bulan: [229, 50, 37] },
+    tiang: [168, 262],
+    meja: 128,
+    neon: [15, 17],
+    monitor: [12, 64, 92, 54],
+    bebek: [76, 51],
+    tanaman: [137, 116],
+    kuro: [157, 28],
+    laptop: [172, 118],
+    cangkir: [258, 125],
+    nada: [146, 66],
+    kucing: [279, 109],
+    dialog: [6, 150, 308],
+    judul: ['Halo, saya Abdan!'],
+  },
+  '-hp': {
+    W: 200,
+    jendela: { x: 9, y: 50, w: 182, h: 92, bulan: [124, 86, 35] },
+    tiang: [46, 151],
+    meja: 160,
+    neon: [54, 16],
+    tanaman: [21, 148],
+    kuro: [46, 61],
+    laptop: [61, 151],
+    cangkir: [33, 158],
+    nada: [28, 92],
+    kucing: [158, 142],
+    dialog: [5, 183, 190],
+    judul: ['Halo, saya', 'Abdan!'],
+  },
+};
+
+/** Layar monitor: dua halaman terminal yang bergantian. */
+function terminal({ x, y, w, h }) {
+  const LAMA = 17,
+    p = (t) => +((t / LAMA) * 100).toFixed(2);
+  const halaman = [
+    ['$ whoami', '#7ff0c0', 0.5],
+    ['Abdan Syakuro', '#f4efff', 1.8],
+    ['$ kota', '#7ff0c0', 2.8],
+    ['Bogor, hujan', '#f4efff', 3.9],
+    ['$ karya', '#7ff0c0', 9],
+    ['Foodie', '#ffcf6b', 10.2],
+    ['NipponVibes', '#ff9db0', 10.6],
+    ['Dungeon Horde', '#8fd6ff', 11],
+  ];
+  let gaya = `.kr{animation:kr ${LAMA}s steps(1) infinite}@keyframes kr{0%{opacity:1}${p(0.5)}%{opacity:0}${p(8.4)}%{opacity:1}${p(9)}%{opacity:0}${p(LAMA - 0.1)}%{opacity:1}}`,
+    isi = `<path class="kr" opacity="0" fill="#7ff0c0" d="M${x + 3} ${y + 2}h4v7h-4z"/>`;
+  halaman.forEach(([s, c, mulai], i) => {
+    const dua = i > 3,
+      habis = p(dua ? LAMA - 0.1 : 8.4),
+      a = p(mulai),
+      by = y + 2 + (i % 4) * 9,
+      k = new Kisi(x + 84, by + 9).teks(s, x + 3, by, c);
+    gaya += `.m${i}{animation:m${i} ${LAMA}s steps(1) infinite}@keyframes m${i}{0%{opacity:0}${a}%{opacity:1}${habis}%{opacity:0}}`;
+    isi += `<g class="m${i}"${dua ? ' opacity="0"' : ''}>${k.svg()}`;
+    if (s.startsWith('$')) {
+      const n = s.length,
+        lama = n * 0.09;
+      let jarak = 0,
+        kunci = '';
+      [...s].forEach((h, j) => {
+        kunci += `${p(mulai + (lama * j) / n)}%{opacity:1;transform:translate(${jarak}px,0)}`;
+        jarak += lebarTeks(h) + 1;
+      });
+      gaya += `.n${i}{animation:n${i} ${LAMA}s steps(1) infinite}@keyframes n${i}{0%{opacity:0}${kunci}${p(mulai + lama)}%{opacity:0}}`;
+      isi += `<g class="n${i}" opacity="0"><path fill="#0f1230" d="M${x + 3} ${by - 1}h${lebarTeks(s) + 2}v10h-${lebarTeks(s) + 2}z"/><path fill="#7ff0c0" d="M${x + 3} ${by}h4v7h-4z"/></g>`;
+    }
+    isi += '</g>';
+  });
+  return { isi: `<clipPath id="l"><path d="M${x} ${y}h${w}v${h}h-${w}z"/></clipPath><g clip-path="url(#l)">${isi}</g>`, gaya };
+}
+
+function gambar(nama) {
+  const t = TATA[nama],
+    { W, jendela: J } = t,
+    [dx, dy, dw] = t.dialog;
+  const baris = bungkusTeks(SAPA, dw - 22),
+    tinggi = 9 + t.judul.length * 17 + 3 + baris.length * JARAK + 5,
+    H = dy + tinggi + 10;
+  const { diam: jauh, kedip } = pemandangan(W, H, J);
+
+  const kamar = dinding(W, H, t.meja);
+  for (let y = 0; y < J.h; y++) for (let x = 0; x < J.w; x++) kamar.isi[(J.y + y) * W + J.x + x] = null; // lubang jendela
+  kusen(kamar, J, t.tiang);
+  meja(kamar, t.meja);
+  const [nx, ny] = t.neon;
+  kamar.kotak(nx + 12, 0, 1, ny, '#0f0d22').kotak(nx + 74, 0, 1, ny - 6, '#0f0d22');
+  const layar = t.monitor && monitor(kamar, ...t.monitor);
+  if (t.bebek) bebek(kamar, ...t.bebek);
+  const nyala = neon(kamar, nx, ny, true);
+  kamar.tempel(neon(kamar, nx, ny, false), 0, 0);
+  tanaman(kamar, ...t.tanaman);
+
+  const depan = new Kisi(W, H);
+  laptop(depan, ...t.laptop);
+  cangkir(depan, ...t.cangkir);
+  const dialog = new Kisi(W, H);
+  kotakDialog(dialog, dx, dy, dw, tinggi);
+  papanNama(dialog, dx + 9, dy - 7, 'Kuro');
+  // tepi meja sebagai batas ke gambar berikutnya
+  tepiKayu(dialog, H - 6);
+
+  // ---- gerakan ----
+  let gaya =
+    '.hj{animation:hj 1s linear infinite}@keyframes hj{to{transform:translate(-18px,100px)}}' +
+    '.kd{animation:kd 3.4s steps(1) infinite}@keyframes kd{0%{opacity:1}55%{opacity:0}80%{opacity:1}}' +
+    '.nn{animation:nn 11s steps(1) infinite}@keyframes nn{0%{opacity:0}2%{opacity:1}3%{opacity:0}4.5%{opacity:1}62%{opacity:0}63%{opacity:1}64.5%{opacity:0}65%{opacity:1}}' +
+    '.bb{animation:bb 1.2s steps(1) infinite}@keyframes bb{50%{transform:translate(0,1px)}}' +
+    '.k1{animation:k1 4.6s steps(1) infinite}@keyframes k1{0%{opacity:1}92%{opacity:0}95.5%{opacity:1}}' +
+    '.k2{animation:k2 4.6s steps(1) infinite}@keyframes k2{0%{opacity:0}92%{opacity:1}95.5%{opacity:0}}' +
+    '.kt{animation:kt 5.8s steps(1) infinite}@keyframes kt{0%{opacity:0}40%{opacity:1}43%{opacity:0}}' +
+    '.e0{animation:e0 2.8s steps(1) infinite}@keyframes e0{0%{opacity:1}25%{opacity:0}}' +
+    '.e1{animation:e1 2.8s steps(1) infinite}@keyframes e1{0%{opacity:0}25%{opacity:1}50%{opacity:0}75%{opacity:1}}' +
+    '.e2{animation:e2 2.8s steps(1) infinite}@keyframes e2{0%{opacity:0}50%{opacity:1}75%{opacity:0}}' +
+    '.up{animation:up 2.6s steps(9) infinite}@keyframes up{0%{opacity:0;transform:translate(0,2px)}25%{opacity:.6}100%{opacity:0;transform:translate(0,-8px)}}' +
+    '.nd{animation:nd 5s steps(30) infinite}@keyframes nd{0%{opacity:0;transform:translate(6px,8px)}15%{opacity:1}35%{transform:translate(0,-4px)}65%{opacity:1;transform:translate(5px,-18px)}100%{opacity:0;transform:translate(-1px,-32px)}}';
+
+  let teks = '',
+    waktu = 0.8;
+  const semua = [...t.judul.map((s, i) => [s, dy + 9 + i * 17, 2]), ...baris.map((s, i) => [s, dy + 12 + t.judul.length * 17 + i * JARAK, 1])];
+  semua.forEach(([s, y, skala], i) => {
+    const r = ketik(`t${i}`, polos(s), dx + 13, y, {
+      warna: skala > 1 ? [[s, '#fff7e6']] : warnai(s),
+      skala,
+      latar: LATAR,
+      mulai: waktu,
+      cepat: skala > 1 ? 0.055 : 0.03,
+    });
+    gaya += r.gaya;
+    teks += r.isi;
+    waktu = r.selesai + (skala > 1 && i === t.judul.length - 1 ? 0.3 : 0);
+  });
+  // mulut bergerak selama teksnya diketik, lalu tersenyum
+  const bicara = 0.36,
+    kali = Math.round((waktu - 0.8) / bicara);
+  gaya += [
+    [0, '0%{opacity:0}67%{opacity:1}'],
+    [1, '0%{opacity:1}34%{opacity:0}'],
+    [2, '0%{opacity:0}34%{opacity:1}67%{opacity:0}'],
+  ]
+    .map(([i, d]) => `.b${i}{animation:b${i} ${bicara}s steps(1) .8s ${kali}}@keyframes b${i}{${d}}`)
+    .join('');
+  gaya += `.lj{animation:la .1s steps(1) ${waktu.toFixed(2)}s backwards,lb .9s steps(1) ${waktu.toFixed(2)}s infinite}@keyframes la{0%{opacity:0}}@keyframes lb{50%{transform:translate(0,2px)}}`;
+
+  const polosan = kepala({ polos: true }),
+    lapis = (o) => beda(kepala(o), polosan),
+    [kx, ky] = t.kuro;
+  const mata = [lapis({ mulut: false }), lapis({ tutup: true, mulut: false })],
+    bibir = [0, 1, 2].map((buka) => lapis({ mata: false, buka }));
+  const muka =
+    polosan.svg() +
+    `<g class="k1">${mata[0].svg()}</g><g class="k2" opacity="0">${mata[1].svg()}</g>` +
+    bibir.map((b, i) => `<g class="b${i}"${i ? ' opacity="0"' : ''}>${b.svg()}</g>`).join('');
+
+  const kc = kucing(),
+    [cx, cy] = t.kucing,
+    asalKucing = (g) => [cx - g.ox, cy - g.oy];
+  const [gx, gy] = t.cangkir;
+  const uap = [
+    [3, 0],
+    [8, 1.3],
+  ]
+    .map(([x, tunda]) => {
+      const u = new Kisi(W, H);
+      [0, 1, 1, 0, -1, -1, 0].forEach((q, i) => u.px(gx + x + q, gy - 4 - i, '#fff4e4'));
+      return `<g class="up" opacity="0" style="animation-delay:-${tunda}s">${u.svg()}</g>`;
+    })
+    .join('');
+  const [ax, ay] = t.nada;
+  const nada = [
+    ['..yyyy', '..y..y', '..y..y', '..y..y', 'yyy.yy', 'yy.yyy'],
+    ['..yy', '..yy', '..y.', '..y.', 'yyy.', 'yy..'],
+  ]
+    .map(
+      (b, i) =>
+        `<g class="nd" opacity="0" style="animation-delay:-${i * 2.5}s">${new Kisi(W, H).cap(b, ax + i * 8, ay, { y: i ? '#ff9db0' : '#ffd98a' }).svg()}</g>`,
+    )
+    .join('');
+  const tanda = new Kisi(W, H).cap(['yyyyyyy', '.yyyyy.', '..yyy..', '...y...'], dx + dw - 26, dy + tinggi - 11, { y: '#ffcf6b' });
+  const term = layar ? terminal(layar) : { isi: '', gaya: '' };
+  gaya += term.gaya;
+
+  const isi =
+    `<clipPath id="j"><path d="M${J.x} ${J.y}h${J.w}v${J.h}h-${J.w}z"/></clipPath><clipPath id="d"><path d="M${dx + 4} ${dy + 5}h${dw - 8}v${tinggi - 9}h-${dw - 8}z"/></clipPath>` +
+    `${jauh.svg()}<g class="kd">${kedip.svg()}</g><g clip-path="url(#j)">${hujan(J, 31)}</g>${kamar.svg()}<g class="nn">${nyala.svg()}</g>${term.isi}${nada}` +
+    taruh(badan(), kx, ky - ATAS) +
+    `<g class="bb"><g transform="translate(${kx} ${ky - ATAS})">${muka}</g></g>` +
+    `${depan.svg()}${uap}${dialog.svg()}${teks}<g class="lj">${tanda.svg()}</g>` +
+    taruh(kc.k, ...asalKucing(kc.k)) +
+    `<g class="kt" opacity="0">${taruh(kc.tutup, ...asalKucing(kc.tutup))}</g>` +
+    kc.ekor.map((e, i) => `<g class="e${i}"${i ? ' opacity="0"' : ''}>${taruh(e, ...asalKucing(e))}</g>`).join('');
+  return bungkus(W, H, `Halo, saya Abdan! ${polos(SAPA)}`, gaya, isi);
+}
+
+for (const nama of Object.keys(TATA)) writeFileSync(fileURLToPath(new URL(`../kuro${nama}.svg`, import.meta.url)), gambar(nama));

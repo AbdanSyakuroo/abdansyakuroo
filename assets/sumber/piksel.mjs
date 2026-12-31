@@ -46,15 +46,50 @@ export const campur = (a, b, t) => {
 /** Pembangkit angka acak yang hasilnya selalu sama untuk benih yang sama. */
 export const acak = (benih) => () => (benih = (benih * 16807) % 2147483647) / 2147483647;
 
+/** Mengubah alur gaya SVG (M, L, Q, C, dengan koordinat mutlak) menjadi titik-titik. */
+export const alur = (d, geserX = 0, geserY = 0) => {
+  const hasil = [],
+    potong = d.match(/[MLQC][^MLQCZ]*/g);
+  let p = [0, 0];
+  for (const b of potong) {
+    const n = b
+      .slice(1)
+      .trim()
+      .split(/[\s,]+/)
+      .map(Number);
+    const langkah = { M: 2, L: 2, Q: 4, C: 6 }[b[0]];
+    for (let i = 0; i < n.length; i += langkah) {
+      const t = [p];
+      for (let j = 0; j < langkah; j += 2) t.push([n[i + j], n[i + j + 1]]);
+      if (langkah === 2) hasil.push(t[1]);
+      else
+        for (let v = 1; v <= 12; v++) {
+          let q = t;
+          while (q.length > 1) q = q.slice(1).map((r, j) => [q[j][0] + ((r[0] - q[j][0]) * v) / 12, q[j][1] + ((r[1] - q[j][1]) * v) / 12]);
+          hasil.push(q[0]);
+        }
+      p = t.at(-1);
+    }
+  }
+  return hasil.map(([x, y]) => [x + geserX, y + geserY]);
+};
+
 export class Kisi {
   constructor(w, h) {
     this.w = w;
     this.h = h;
     this.isi = new Array(w * h).fill(null);
+    this.ox = this.oy = 0;
+  }
+  /** Menggeser titik nol, misalnya supaya ada ruang di atas kepala. */
+  asal(x, y) {
+    this.ox = x;
+    this.oy = y;
+    return this;
   }
   px(x, y, c, a = 1) {
-    x = Math.round(x);
-    y = Math.round(y);
+    x = Math.round(x) + this.ox;
+    y = Math.round(y) + this.oy;
     if (x < 0 || y < 0 || x >= this.w || y >= this.h) return this;
     const i = y * this.w + x;
     this.isi[i] = a < 1 && this.isi[i] ? campur(this.isi[i], c, a) : c;
@@ -88,6 +123,33 @@ export class Kisi {
     }
     return this;
   }
+  /** Bidang dari alur gaya SVG. */
+  isiAlur(d, c, a, geserX = 0, geserY = 0) {
+    return this.bidang(alur(d, geserX, geserY), c, a);
+  }
+  /** Garis mengikuti alur, setebal t piksel. */
+  garis(d, c, t = 1, a = 1, geserX = 0, geserY = 0) {
+    const titik = alur(d, geserX, geserY),
+      kena = new Set();
+    titik.forEach((p, i) => {
+      const q = titik[i + 1];
+      if (!q) return;
+      const n = Math.max(1, Math.ceil(Math.hypot(q[0] - p[0], q[1] - p[1]) * 2));
+      for (let v = 0; v <= n; v++) {
+        const x = Math.floor(p[0] + ((q[0] - p[0]) * v) / n - (t - 1) / 2),
+          y = Math.floor(p[1] + ((q[1] - p[1]) * v) / n - (t - 1) / 2);
+        for (let j = 0; j < t; j++) for (let i2 = 0; i2 < t; i2++) kena.add(`${x + i2},${y + j}`);
+      }
+    });
+    for (const s of kena) this.px(...s.split(',').map(Number), c, a);
+    return this;
+  }
+  /** Warna di satu titik, atau null kalau kosong. */
+  warna(x, y) {
+    x += this.ox;
+    y += this.oy;
+    return x >= 0 && y >= 0 && x < this.w && y < this.h ? this.isi[y * this.w + x] : null;
+  }
   teks(s, x, y, c, k = 1) {
     for (const h of s) {
       const g = HURUF[h] ?? HURUF['?'];
@@ -118,7 +180,8 @@ export class Kisi {
     return this;
   }
   tempel(lain, x, y) {
-    for (let j = 0; j < lain.h; j++) for (let i = 0; i < lain.w; i++) if (lain.isi[j * lain.w + i]) this.px(x + i, y + j, lain.isi[j * lain.w + i]);
+    for (let j = 0; j < lain.h; j++)
+      for (let i = 0; i < lain.w; i++) if (lain.isi[j * lain.w + i]) this.px(x + i - lain.ox, y + j - lain.oy, lain.isi[j * lain.w + i]);
     return this;
   }
   /** Menjadikan isi kisi sebagai path SVG, satu path per warna. */
@@ -145,7 +208,7 @@ export class Kisi {
 }
 
 export const bungkus = (w, h, judul, gaya, isi) =>
-  `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}" width="${w * 4}" height="${h * 4}" shape-rendering="crispEdges" role="img" aria-label="${judul}"><title>${judul}</title>` +
+  `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}" width="${w * 4}" height="${h * 4}" preserveAspectRatio="none" shape-rendering="crispEdges" style="background:#1a1226" role="img" aria-label="${judul}"><title>${judul}</title>` +
   (gaya ? `<style>${gaya}@media (prefers-reduced-motion:reduce){*{animation:none!important}}</style>` : '') +
   `${isi}</svg>\n`;
 
